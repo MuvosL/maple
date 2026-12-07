@@ -35,6 +35,47 @@
     font-size: 0.9rem;
   }
 
+  .note-activity-navigation {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+
+    button,
+    select {
+      font: inherit;
+      color: var(--dark);
+      background: var(--light);
+      border: 1px solid var(--lightgray);
+      border-radius: 5px;
+      padding: 0.3rem 0.6rem;
+      min-height: 32px;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+  }
+
+  .note-activity-panel[hidden] {
+    display: none;
+  }
+  .note-activity-breakdown {
+    display: block;
+    margin-top: 0.3rem;
+    color: var(--darkgray);
+    font-size: 0.8rem;
+  }
+  .note-activity-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .note-activity-scroll {
     overflow-x: auto;
     padding-bottom: 0.6rem;
@@ -96,6 +137,9 @@
     }
     &.outside {
       visibility: hidden;
+    }
+    &.future {
+      opacity: 0.35;
     }
     &[title]:hover {
       outline: 1px solid var(--darkgray);
