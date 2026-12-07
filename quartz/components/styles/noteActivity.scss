@@ -1,84 +1,94 @@
 .note-activity {
-  --activity-0: #e9eceb;
-  --activity-1: #c2dfcc;
-  --activity-2: #80ba96;
-  --activity-3: #459565;
-  --activity-4: #246b45;
+  --activity-0: #e8ece6;
+  --activity-1: #cbd9c4;
+  --activity-2: #a2bc98;
+  --activity-3: #779b70;
+  --activity-4: #507c4e;
+  position: relative;
   margin: 1.5rem 0 0;
-  padding: 1.2rem;
-  border: 1px solid var(--lightgray);
-  border-radius: 10px;
-  font-size: 0.8rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--lightgray) 50%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--light) 98%, var(--dark) 2%);
 
-  .note-activity-heading,
-  .note-activity-footer,
-  .note-activity-legend {
+  .note-activity-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
+    gap: 1rem;
+    margin-bottom: 1.1rem;
 
-  .note-activity-heading h2 {
-    margin: 0;
-    font-size: 1.1rem;
-  }
-
-  .note-activity-heading > span,
-  .note-activity-footer {
-    color: var(--darkgray);
-  }
-
-  .note-activity-summary {
-    margin: 0.6rem 0 1rem;
-    font-size: 0.9rem;
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+    }
   }
 
   .note-activity-navigation {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--darkgray);
 
     button,
     select {
       font: inherit;
-      color: var(--dark);
-      background: var(--light);
-      border: 1px solid var(--lightgray);
-      border-radius: 5px;
-      padding: 0.3rem 0.6rem;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      border-radius: 4px;
       min-height: 32px;
       cursor: pointer;
     }
+    button {
+      width: 32px;
+      padding: 0;
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+    select {
+      padding: 0.25rem 0.45rem;
+      appearance: none;
+      text-align: center;
+    }
+    option {
+      color: var(--dark);
+      background: var(--light);
+    }
+    button:hover:not(:disabled),
+    select:hover {
+      background: var(--highlight);
+    }
     button:disabled {
-      opacity: 0.35;
+      opacity: 0.25;
       cursor: default;
     }
   }
 
-  .note-activity-panel[hidden] {
+  .note-activity-current-year {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+  .note-activity-panel[hidden],
+  .note-activity-tooltip[hidden] {
     display: none;
   }
-  .note-activity-breakdown {
-    display: block;
-    margin-top: 0.3rem;
-    color: var(--darkgray);
-    font-size: 0.8rem;
-  }
-  .note-activity-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .note-activity-empty {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--gray);
   }
 
   .note-activity-scroll {
     overflow-x: auto;
-    padding-bottom: 0.6rem;
+    padding: 2px 2px 4px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lightgray) transparent;
   }
 
   .note-activity-calendar {
@@ -87,19 +97,15 @@
     width: max-content;
     min-width: 100%;
   }
-
   .note-activity-week,
   .note-activity-weekdays {
     display: grid;
     grid-template-rows: 18px repeat(7, 10px);
     gap: 3px;
   }
-
   .note-activity-week {
-    position: relative;
     flex: 1 0 10px;
   }
-
   .note-activity-weekdays {
     width: 18px;
     flex-shrink: 0;
@@ -107,19 +113,21 @@
     grid-template-rows: repeat(7, 10px);
     font-size: 9px;
     line-height: 10px;
+    color: var(--gray);
   }
-
   .note-activity-month {
     width: 10px;
     white-space: nowrap;
     font-size: 10px;
     line-height: 18px;
+    color: var(--darkgray);
   }
-
   .note-activity-cell {
     display: block;
     height: 10px;
     min-width: 10px;
+    padding: 0;
+    border: 0;
     border-radius: 2px;
     background: var(--activity-0);
 
@@ -139,26 +147,47 @@
       visibility: hidden;
     }
     &.future {
-      opacity: 0.35;
-    }
-    &[title]:hover {
-      outline: 1px solid var(--darkgray);
+      opacity: 0.4;
     }
   }
-
-  .note-activity-footer {
-    margin-top: 0.3rem;
+  .note-activity-day {
+    cursor: pointer;
+    touch-action: manipulation;
   }
-  .note-activity-legend {
-    gap: 4px;
-    flex-wrap: nowrap;
+  .note-activity-day:hover,
+  .note-activity-day:focus-visible {
+    outline: 1px solid var(--tertiary);
+    outline-offset: 1px;
+  }
+  .note-activity-navigation :focus-visible {
+    outline: 2px solid var(--tertiary);
+    outline-offset: 2px;
+  }
+  .note-activity-tooltip {
+    position: fixed;
+    z-index: 100;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--lightgray);
+    border-radius: 6px;
+    background: var(--light);
+    color: var(--darkgray);
+    font-size: 0.75rem;
+    line-height: 1.7;
+    white-space: pre-line;
+    pointer-events: none;
   }
 }
 
 :root[saved-theme="dark"] .note-activity {
-  --activity-0: #2b3033;
-  --activity-1: #234b3a;
-  --activity-2: #347653;
-  --activity-3: #53a773;
-  --activity-4: #8bce9f;
+  --activity-0: #252b28;
+  --activity-1: #35483a;
+  --activity-2: #506e51;
+  --activity-3: #73956b;
+  --activity-4: #a1bd90;
+}
+
+@media (max-width: 600px) {
+  .note-activity {
+    padding: 0.9rem 0.9rem 1rem;
+  }
 }
