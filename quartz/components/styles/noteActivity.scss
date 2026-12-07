@@ -1,0 +1,120 @@
+.note-activity {
+  --activity-0: #e9eceb;
+  --activity-1: #c2dfcc;
+  --activity-2: #80ba96;
+  --activity-3: #459565;
+  --activity-4: #246b45;
+  margin: 1.5rem 0 0;
+  padding: 1.2rem;
+  border: 1px solid var(--lightgray);
+  border-radius: 10px;
+  font-size: 0.8rem;
+
+  .note-activity-heading,
+  .note-activity-footer,
+  .note-activity-legend {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .note-activity-heading h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .note-activity-heading > span,
+  .note-activity-footer {
+    color: var(--darkgray);
+  }
+
+  .note-activity-summary {
+    margin: 0.6rem 0 1rem;
+    font-size: 0.9rem;
+  }
+
+  .note-activity-scroll {
+    overflow-x: auto;
+    padding-bottom: 0.6rem;
+  }
+
+  .note-activity-calendar {
+    display: flex;
+    gap: 3px;
+    width: max-content;
+    min-width: 100%;
+  }
+
+  .note-activity-week,
+  .note-activity-weekdays {
+    display: grid;
+    grid-template-rows: 18px repeat(7, 10px);
+    gap: 3px;
+  }
+
+  .note-activity-week {
+    position: relative;
+    flex: 1 0 10px;
+  }
+
+  .note-activity-weekdays {
+    width: 18px;
+    flex-shrink: 0;
+    padding-top: 21px;
+    grid-template-rows: repeat(7, 10px);
+    font-size: 9px;
+    line-height: 10px;
+  }
+
+  .note-activity-month {
+    width: 10px;
+    white-space: nowrap;
+    font-size: 10px;
+    line-height: 18px;
+  }
+
+  .note-activity-cell {
+    display: block;
+    height: 10px;
+    min-width: 10px;
+    border-radius: 2px;
+    background: var(--activity-0);
+
+    &[data-level="1"] {
+      background: var(--activity-1);
+    }
+    &[data-level="2"] {
+      background: var(--activity-2);
+    }
+    &[data-level="3"] {
+      background: var(--activity-3);
+    }
+    &[data-level="4"] {
+      background: var(--activity-4);
+    }
+    &.outside {
+      visibility: hidden;
+    }
+    &[title]:hover {
+      outline: 1px solid var(--darkgray);
+    }
+  }
+
+  .note-activity-footer {
+    margin-top: 0.3rem;
+  }
+  .note-activity-legend {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+}
+
+:root[saved-theme="dark"] .note-activity {
+  --activity-0: #2b3033;
+  --activity-1: #234b3a;
+  --activity-2: #347653;
+  --activity-3: #53a773;
+  --activity-4: #8bce9f;
+}
