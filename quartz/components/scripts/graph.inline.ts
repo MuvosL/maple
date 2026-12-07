@@ -19,6 +19,7 @@ import { Group as TweenGroup, Tween as Tweened } from "@tweenjs/tween.js"
 import { registerEscapeHandler, removeAllChildren } from "./util"
 import { FullSlug, SimpleSlug, getFullSlug, resolveRelative, simplifySlug } from "../../util/path"
 import { D3Config } from "../Graph"
+import { viewportGraphPoint } from "../../util/graphViewport"
 
 type GraphicsInfo = {
   color: string
@@ -87,6 +88,10 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     showTags,
     focusOnHover,
     enableRadial,
+    viewportCanvas = false,
+    enableNavigation = true,
+    labelsOnHoverOnly = false,
+    initialZoom = 1,
   } = JSON.parse(graph.dataset["cfg"]!) as D3Config
 
   const data: Map<SimpleSlug, ContentDetails> = new Map(
@@ -161,8 +166,8 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
       })),
   }
 
-  const width = graph.offsetWidth
-  const height = Math.max(graph.offsetHeight, 250)
+  let width = graph.offsetWidth
+  let height = Math.max(graph.offsetHeight, 250)
 
   // we virtualize the simulation and use pixi to actually render it
   const simulation: Simulation<NodeData, LinkData> = forceSimulation<NodeData>(graphData.nodes)
@@ -185,13 +190,14 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     "--darkgray",
     "--bodyFont",
   ] as const
-  const computedStyleMap = cssVars.reduce(
-    (acc, key) => {
-      acc[key] = getComputedStyle(document.documentElement).getPropertyValue(key)
-      return acc
-    },
-    {} as Record<(typeof cssVars)[number], string>,
-  )
+  const readTheme = () => {
+    const style = getComputedStyle(document.documentElement)
+    return Object.fromEntries(cssVars.map((key) => [key, style.getPropertyValue(key)])) as Record<
+      (typeof cssVars)[number],
+      string
+    >
+  }
+  let computedStyleMap = readTheme()
 
   // calculate color
   const color = (d: NodeData) => {
@@ -298,7 +304,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
         tweenGroup.add(
           new Tweened<Text>(n.label).to(
             {
-              alpha: n.label.alpha,
+              alpha: labelsOnHoverOnly ? 0 : n.label.alpha,
               scale: { x: defaultScale, y: defaultScale },
             },
             100,
@@ -351,8 +357,8 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
 
   const app = new Application()
   await app.init({
-    width,
-    height,
+    width: viewportCanvas ? window.innerWidth : width,
+    height: viewportCanvas ? window.innerHeight : height,
     antialias: true,
     autoStart: false,
     autoDensity: true,
@@ -361,7 +367,18 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     resolution: window.devicePixelRatio,
     eventMode: "static",
   })
-  graph.appendChild(app.canvas)
+  if (!graph.isConnected) {
+    simulation.stop()
+    app.destroy()
+    return () => {}
+  }
+  if (viewportCanvas) {
+    app.canvas.classList.add("home-constellation-canvas")
+    app.canvas.setAttribute("aria-hidden", "true")
+    document.body.appendChild(app.canvas)
+  } else {
+    graph.appendChild(app.canvas)
+  }
 
   const stage = app.stage
   stage.interactive = false
@@ -396,7 +413,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
       label: nodeId,
       eventMode: "static",
       hitArea: new Circle(0, 0, nodeRadius(n)),
-      cursor: "pointer",
+      cursor: enableNavigation ? "pointer" : "grab",
     })
       .circle(0, 0, nodeRadius(n))
       .fill({ color: isTagNode ? computedStyleMap["--light"] : color(n) })
@@ -409,7 +426,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
       })
       .on("pointerleave", () => {
         updateHoverInfo(null)
-        label.alpha = oldLabelOpacity
+        label.alpha = labelsOnHoverOnly ? 0 : oldLabelOpacity
         if (!dragging) {
           renderPixiFromD3()
         }
@@ -450,10 +467,46 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
   }
 
   let currentTransform = zoomIdentity
+  const interactionTarget = viewportCanvas ? graph : app.canvas
+  const handleViewportPointer = (event: PointerEvent) => {
+    if (dragging) return
+    const point = viewportGraphPoint(
+      event.clientX,
+      event.clientY,
+      graph.getBoundingClientRect(),
+      currentTransform,
+    )
+    const node = graphData.nodes.find(
+      (node) =>
+        Math.hypot(point.x - (node.x ?? 0), point.y - (node.y ?? 0)) <=
+        nodeRadius(node) + 5 / currentTransform.k,
+    )
+    if ((node?.id ?? null) !== hoveredNodeId) {
+      updateHoverInfo(node?.id ?? null)
+      renderPixiFromD3()
+    }
+  }
+  const clearViewportHover = () => {
+    if (!dragging) {
+      updateHoverInfo(null)
+      renderPixiFromD3()
+    }
+  }
+  const resizeViewport = () => {
+    width = graph.offsetWidth
+    height = Math.max(graph.offsetHeight, 250)
+    app.renderer.resize(window.innerWidth, window.innerHeight)
+  }
+  if (viewportCanvas) {
+    graph.addEventListener("pointermove", handleViewportPointer)
+    graph.addEventListener("pointerdown", handleViewportPointer)
+    graph.addEventListener("pointerleave", clearViewportHover)
+    window.addEventListener("resize", resizeViewport)
+  }
   if (enableDrag) {
-    select<HTMLCanvasElement, NodeData | undefined>(app.canvas).call(
-      drag<HTMLCanvasElement, NodeData | undefined>()
-        .container(() => app.canvas)
+    select<HTMLElement, NodeData | undefined>(interactionTarget).call(
+      drag<HTMLElement, NodeData | undefined>()
+        .container(() => interactionTarget)
         .subject(() => graphData.nodes.find((n) => n.id === hoveredNodeId))
         .on("start", function dragstarted(event) {
           if (!event.active) simulation.alphaTarget(1).restart()
@@ -480,14 +533,14 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
           dragging = false
 
           // if the time between mousedown and mouseup is short, we consider it a click
-          if (Date.now() - dragStartTime < 500) {
+          if (enableNavigation && Date.now() - dragStartTime < 500) {
             const node = graphData.nodes.find((n) => n.id === event.subject.id) as NodeData
             const targ = resolveRelative(fullSlug, node.id)
             window.spaNavigate(new URL(targ, window.location.toString()))
           }
         }),
     )
-  } else {
+  } else if (enableNavigation) {
     for (const node of nodeRenderData) {
       node.gfx.on("click", () => {
         const targ = resolveRelative(fullSlug, node.simulationData.id)
@@ -497,35 +550,73 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
   }
 
   if (enableZoom) {
-    select<HTMLCanvasElement, NodeData>(app.canvas).call(
-      zoom<HTMLCanvasElement, NodeData>()
-        .extent([
-          [0, 0],
-          [width, height],
-        ])
-        .scaleExtent([0.25, 4])
-        .on("zoom", ({ transform }) => {
-          currentTransform = transform
-          stage.scale.set(transform.k, transform.k)
-          stage.position.set(transform.x, transform.y)
+    const zoomBehavior = zoom<HTMLElement, NodeData>()
+      .extent((): [[number, number], [number, number]] => [
+        [0, 0],
+        [width, height],
+      ])
+      .scaleExtent([0.25, viewportCanvas ? 8 : 4])
+      .on("zoom", ({ transform }) => {
+        currentTransform = transform
+        stage.scale.set(transform.k, transform.k)
+        stage.position.set(transform.x, transform.y)
 
-          // zoom adjusts opacity of labels too
-          const scale = transform.k * opacityScale
-          let scaleOpacity = Math.max((scale - 1) / 3.75, 0)
-          const activeNodes = nodeRenderData.filter((n) => n.active).flatMap((n) => n.label)
+        // Homepage labels stay hidden at every zoom level until hovered.
+        if (labelsOnHoverOnly) {
+          renderLabels()
+          return
+        }
 
-          for (const label of labelsContainer.children) {
-            if (!activeNodes.includes(label)) {
-              label.alpha = scaleOpacity
-            }
+        // Other graph views retain Quartz's zoom-dependent labels.
+        const scale = transform.k * opacityScale
+        let scaleOpacity = Math.max((scale - 1) / 3.75, 0)
+        const activeNodes = nodeRenderData.filter((n) => n.active).flatMap((n) => n.label)
+
+        for (const label of labelsContainer.children) {
+          if (!activeNodes.includes(label)) {
+            label.alpha = scaleOpacity
           }
-        }),
-    )
+        }
+      })
+    const selection = select<HTMLElement, NodeData>(interactionTarget).call(zoomBehavior)
+    if (initialZoom !== 1) {
+      // Start zoomed around the sidebar center, using D3's own state so the
+      // first wheel/drag gesture continues smoothly from the enlarged view.
+      selection.call(
+        zoomBehavior.transform,
+        zoomIdentity
+          .translate(((1 - initialZoom) * width) / 2, ((1 - initialZoom) * height) / 2)
+          .scale(initialZoom),
+      )
+    }
   }
+
+  // Recolor the existing renderer in place. Recreating the graph on a theme
+  // change discards D3's pan/zoom transform and restarts the force simulation.
+  const refreshTheme = () => {
+    computedStyleMap = readTheme()
+    for (const node of nodeRenderData) {
+      const isTag = node.simulationData.id.startsWith("tags/")
+      node.color = color(node.simulationData)
+      node.gfx
+        .clear()
+        .circle(0, 0, nodeRadius(node.simulationData))
+        .fill({ color: isTag ? computedStyleMap["--light"] : node.color })
+      if (isTag) node.gfx.stroke({ width: 2, color: computedStyleMap["--tertiary"] })
+      node.label.style.fill = computedStyleMap["--dark"]
+      node.label.style.fontFamily = computedStyleMap["--bodyFont"]
+    }
+    renderPixiFromD3()
+  }
+  document.addEventListener("themechange", refreshTheme)
 
   let stopAnimation = false
   function animate(time: number) {
     if (stopAnimation) return
+    if (viewportCanvas) {
+      const bounds = graph.getBoundingClientRect()
+      stage.position.set(bounds.left + currentTransform.x, bounds.top + currentTransform.y)
+    }
     for (const n of nodeRenderData) {
       const { x, y } = n.simulationData
       if (!x || !y) continue
@@ -552,6 +643,16 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
   requestAnimationFrame(animate)
   return () => {
     stopAnimation = true
+    simulation.stop()
+    document.removeEventListener("themechange", refreshTheme)
+    if (viewportCanvas) {
+      window.removeEventListener("resize", resizeViewport)
+      graph.removeEventListener("pointermove", handleViewportPointer)
+      graph.removeEventListener("pointerdown", handleViewportPointer)
+      graph.removeEventListener("pointerleave", clearViewportHover)
+      select(interactionTarget).on(".zoom", null).on(".drag", null)
+    }
+    app.canvas.remove()
     app.destroy()
   }
 }
@@ -586,14 +687,6 @@ document.addEventListener("nav", async (e: CustomEventMap["nav"]) => {
   }
 
   await renderLocalGraph()
-  const handleThemeChange = () => {
-    void renderLocalGraph()
-  }
-
-  document.addEventListener("themechange", handleThemeChange)
-  window.addCleanup(() => {
-    document.removeEventListener("themechange", handleThemeChange)
-  })
 
   const containers = [...document.getElementsByClassName("global-graph-outer")] as HTMLElement[]
   async function renderGlobalGraph() {

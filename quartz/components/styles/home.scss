@@ -1,0 +1,177 @@
+// Homepage changes stay inside the content and right sidebar. Quartz keeps its
+// fonts, theme variables, left navigation, article header and heatmap layout.
+body[data-slug="index"] {
+  isolation: isolate;
+}
+
+.home-constellation-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.home-panels {
+  .home-panel-intro {
+    margin: 2rem 0 1.5rem;
+    h1 {
+      font-size: 2rem;
+      margin: 0 0 1rem;
+    }
+    p {
+      margin: 0;
+      line-height: 1.8;
+    }
+  }
+  .home-panel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+  .home-panel {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    padding: 1.3rem;
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: color-mix(in srgb, var(--light) 97%, var(--dark) 3%);
+      border-radius: var(--home-radius, 12px);
+      clip-path: var(--home-shape, none);
+      pointer-events: none;
+    }
+    h2 {
+      font-size: 1.2rem;
+      margin: 0;
+    }
+  }
+  .home-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .home-category-arrow {
+    font-size: 1.25rem;
+    background: none;
+    padding: 0 0.2rem;
+  }
+  .home-panel-description {
+    margin: 0.65rem 0 1rem;
+    color: var(--gray);
+    font-size: 0.85rem;
+    line-height: 1.7;
+  }
+  .home-panel-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    min-height: 3.8rem;
+    > a,
+    > span {
+      font-size: 0.8rem;
+      line-height: 1.5;
+      padding: 0.25rem 0.5rem;
+      border-radius: 5px;
+      background: var(--highlight);
+    }
+    > a:hover {
+      color: var(--tertiary);
+    }
+    .home-pending {
+      color: var(--gray);
+    }
+  }
+  .home-panel-details {
+    margin-top: 1rem;
+    font-size: 0.85rem;
+    summary {
+      color: var(--gray);
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+    &[open] summary {
+      margin-bottom: 0.75rem;
+      color: var(--secondary);
+    }
+    ul {
+      margin: 0.5rem 0 0;
+      padding-left: 1.1rem;
+    }
+    li {
+      margin-bottom: 0.5rem;
+      line-height: 1.8;
+    }
+  }
+  .home-panel-wide {
+    margin-top: 1rem;
+    h2 {
+      margin-bottom: 1rem;
+    }
+    ul {
+      padding-left: 1.2rem;
+      margin-bottom: 0;
+    }
+    li {
+      margin: 0.6rem 0;
+      line-height: 1.8;
+    }
+  }
+}
+
+.home-sidebar-graph {
+  width: 100%;
+  .graph > h3 {
+    font-size: 1rem;
+  }
+  .graph > .graph-outer {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    overflow: visible;
+    height: min(68vh, 600px);
+    min-height: 420px;
+    margin-top: 0.75rem;
+  }
+  .graph-container {
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+    &:active {
+      cursor: grabbing;
+    }
+  }
+}
+
+@media (min-width: 1201px) {
+  body[data-slug="index"] {
+    // Use the spare right margin without shifting the original left navigation
+    // or the center column. On smaller desktops only the graph height grows.
+    #quartz-body > .sidebar.right {
+      width: calc(100% + clamp(0px, 50vw - 770px, 160px));
+    }
+  }
+}
+@media (min-width: 801px) and (max-width: 1200px) {
+  .home-sidebar-graph .graph > .graph-outer {
+    height: 420px;
+    min-height: 0;
+  }
+}
+@media (max-width: 800px) {
+  .home-panels .home-panel-grid {
+    grid-template-columns: 1fr;
+  }
+  .home-sidebar-graph .graph > .graph-outer {
+    height: 360px;
+    min-height: 0;
+  }
+}

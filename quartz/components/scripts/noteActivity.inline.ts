@@ -1,7 +1,11 @@
 document.addEventListener("nav", () => {
   for (const root of document.querySelectorAll<HTMLElement>(".note-activity")) {
     const cleanup: (() => void)[] = []
-    const listen = (target: EventTarget, type: string, handler: EventListener) => {
+    const listen = (
+      target: Pick<EventTarget, "addEventListener" | "removeEventListener">,
+      type: string,
+      handler: EventListener,
+    ) => {
       target.addEventListener(type, handler)
       cleanup.push(() => target.removeEventListener(type, handler))
     }

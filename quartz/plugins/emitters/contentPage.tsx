@@ -8,12 +8,15 @@ import { FullPageLayout } from "../../cfg"
 import { pathToRoot } from "../../util/path"
 import { defaultContentPageLayout, sharedPageComponents } from "../../../quartz.layout"
 import { Content } from "../../components"
+import HomeConstructor, { HomeGraph } from "../../components/pages/Home"
 import { styleText } from "util"
 import { write } from "./helpers"
 import { BuildCtx } from "../../util/ctx"
 import { Node } from "unist"
 import { StaticResources } from "../../util/resources"
 import { QuartzPluginData } from "../vfile"
+
+const Home = HomeConstructor()
 
 async function processContent(
   ctx: BuildCtx,
@@ -36,7 +39,15 @@ async function processContent(
     allFiles,
   }
 
-  const content = renderPage(cfg, slug, componentData, opts, externalResources)
+  const layout =
+    slug === "index"
+      ? {
+          ...opts,
+          right: [HomeGraph],
+          pageBody: Home,
+        }
+      : opts
+  const content = renderPage(cfg, slug, componentData, layout, externalResources)
   return write({
     ctx,
     content,
@@ -71,6 +82,8 @@ export const ContentPage: QuartzEmitterPlugin<Partial<FullPageLayout>> = (userOp
         ...left,
         ...right,
         Footer,
+        Home,
+        HomeGraph,
       ]
     },
     async *emit(ctx, content, resources) {
