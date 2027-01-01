@@ -158,6 +158,16 @@ function createFolderNode(
           )
             return
           folderOuter.classList.toggle("open", open)
+          if (open) {
+            const tree = li.closest(".explorer-ul")
+            if (tree) {
+              const bounds = tree.getBoundingClientRect()
+              const row = folderContainer.getBoundingClientRect()
+              const reveal = Math.min(folderOuter.getBoundingClientRect().height, row.height * 2)
+              const delta = Math.min(row.top - bounds.top, row.bottom + reveal - bounds.bottom)
+              if (delta > 0) tree.scrollTop += (delta * tree.clientHeight) / bounds.height
+            }
+          }
           icon.setAttribute("aria-expanded", String(open))
         },
         open ? 80 : 240,

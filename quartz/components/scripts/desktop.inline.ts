@@ -9,6 +9,8 @@ document.addEventListener("nav", () => {
   const outlineList = find(".right .toc-content")
   const abort = new AbortController()
   const { signal } = abort
+  const panel = find(".left > .graph")
+  if (panel) setupGraphPanel(panel, signal)
   let trigger: HTMLElement | null = null
   let menu: HTMLElement | null = null
   const preferences = ["compact", "quiet", "large", "nopeek", "latest"]
@@ -22,8 +24,9 @@ document.addEventListener("nav", () => {
     const enabled = root.classList.toggle("maple-" + key)
     localStorage.setItem("maple." + key, enabled ? "1" : "0")
   }
+  const defaultZoom = 110
   function setZoom(value: number) {
-    const zoom = Math.min(130, Math.max(80, value || 100))
+    const zoom = Math.min(130, Math.max(80, value || defaultZoom))
     root.style.setProperty("--maple-scale", String(zoom / 100))
     const reset = find('[data-action="reset"]')!
     reset.textContent = zoom + "%"
@@ -128,12 +131,6 @@ document.addEventListener("nav", () => {
       return
     }
     const action = button.dataset.action!
-    if (action === "outline" && toc && !mobile.matches) {
-      close()
-      if (reader()) find(".readermode")?.click()
-      else root.classList.toggle("maple-quiet")
-      return
-    }
     const next = find('[data-menu="' + action + '"]')
     if (next) {
       open(button, next)
@@ -141,7 +138,7 @@ document.addEventListener("nav", () => {
       return
     }
     if (["in", "out", "reset"].includes(action)) {
-      zoom = setZoom(action === "reset" ? 100 : zoom + (action === "in" ? 10 : -10))
+      zoom = setZoom(action === "reset" ? defaultZoom : zoom + (action === "in" ? 10 : -10))
       localStorage.setItem("maple.zoom", String(zoom))
       position()
       return
@@ -231,3 +228,98 @@ document.addEventListener("nav", () => {
     dismissDrawer()
   })
 })
+
+function setupGraphPanel(panel: HTMLElement, signal: AbortSignal) {
+  const divider = panel.querySelector<HTMLElement>(".graph-divider")!
+  const button = panel.querySelector<HTMLButtonElement>(".section-toggle")!
+  const rail = panel.parentElement!
+  const mobile = matchMedia("(max-width: 760px)")
+  let preferred = Number(localStorage.getItem("maple.graphHeight"))
+  let folded = localStorage.getItem("maple.graphFolded") === "1"
+  let override: boolean | undefined
+  let size = 0
+  function resize() {
+    const h = rail.clientHeight
+    const max = Math.max(96, Math.min(h - 300, Math.floor(h * 0.5)))
+    size = Math.round(
+      Math.max(96, Math.min(max, preferred || (h >= 900 ? 220 : h >= 650 ? 180 : 140))),
+    )
+    panel.style.setProperty("--graph-height", size + "px")
+    const collapsed = h < 380 || (override ?? (mobile.matches || h < 500 || folded))
+    button.setAttribute("aria-expanded", String(!collapsed))
+    divider.setAttribute("aria-valuemin", "0")
+    divider.setAttribute("aria-valuemax", String(max))
+    divider.setAttribute("aria-valuenow", String(collapsed ? 0 : size))
+  }
+  function fold() {
+    override = button.getAttribute("aria-expanded") === "true"
+    if (!mobile.matches) {
+      folded = override
+      localStorage.setItem("maple.graphFolded", String(Number(folded)))
+    }
+    resize()
+  }
+  button.addEventListener(
+    "click",
+    (event) => {
+      event.stopPropagation()
+      fold()
+    },
+    { signal },
+  )
+  divider.addEventListener("dblclick", fold, { signal })
+  let start = 0,
+    initial = 0
+  divider.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.button !== 0) return
+      divider.setPointerCapture(e.pointerId)
+      start = e.clientY
+      initial = button.getAttribute("aria-expanded") === "true" ? size : 0
+    },
+    { signal },
+  )
+  function adjust(value: number) {
+    if (button.getAttribute("aria-expanded") === "false") fold()
+    preferred = Math.max(96, value)
+    resize()
+    preferred = size
+  }
+  divider.addEventListener(
+    "pointermove",
+    (e) => {
+      if (!divider.hasPointerCapture(e.pointerId) || Math.abs(start - e.clientY) < 2) return
+      adjust(
+        initial + ((start - e.clientY) * rail.offsetHeight) / rail.getBoundingClientRect().height,
+      )
+    },
+    { signal },
+  )
+  const save = () => localStorage.setItem("maple.graphHeight", String(preferred))
+  divider.addEventListener("lostpointercapture", save, { signal })
+  divider.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Enter") fold()
+      else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault()
+        adjust(size + (e.key === "ArrowUp" ? 12 : -12))
+        save()
+      }
+    },
+    { signal },
+  )
+  mobile.addEventListener(
+    "change",
+    () => {
+      override = undefined
+      resize()
+    },
+    { signal },
+  )
+  const observer = new ResizeObserver(resize)
+  observer.observe(rail)
+  signal.addEventListener("abort", () => observer.disconnect(), { once: true })
+  resize()
+}

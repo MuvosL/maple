@@ -72,6 +72,15 @@ export default ((opts?: Partial<GraphOptions>) => {
     const globalGraph = { ...defaultOptions.globalGraph, ...opts?.globalGraph }
     return (
       <div class={classNames(displayClass, "graph")}>
+        {fileData.slug !== "index" && (
+          <div
+            class="graph-divider"
+            role="separator"
+            aria-label="调整关系图谱高度"
+            aria-orientation="horizontal"
+            tabIndex={0}
+          />
+        )}
         <h3>
           {fileData.slug === "index" ? (
             title

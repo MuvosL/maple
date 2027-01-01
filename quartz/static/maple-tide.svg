@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 124" fill="none">
+  <defs>
+    <path id="wave" d="M-12 108C64 28 114 151 196 79S282 60 320 4"/>
+    <path id="star" d="M0-8Q1-1 6 0Q1 1 0 8Q-1 1-6 0Q-1-1 0-8"/>
+  </defs>
+  <g stroke="#a28bb9" stroke-width=".85" opacity=".24">
+    <use href="#wave"/>
+    <use href="#wave" transform="translate(0 3) skewY(.7)"/>
+    <use href="#wave" transform="translate(0 6) skewY(1.4)"/>
+    <use href="#wave" transform="translate(0 9) skewY(2.1)"/>
+    <use href="#wave" transform="translate(0 12) skewY(2.8)"/>
+    <use href="#wave" transform="translate(0 15) skewY(3.5)"/>
+    <use href="#wave" transform="translate(0 18) skewY(4.2)"/>
+    <use href="#wave" transform="translate(0 21) skewY(4.9)"/>
+    <path stroke="#c99777" d="M-6 122C95 43 107 101 188 98S268 59 310 68"/>
+  </g>
+  <g fill="#b59884" opacity=".64">
+    <use href="#star" transform="translate(236 28)"/>
+    <use href="#star" transform="translate(220 39) scale(.5)"/>
+    <circle cx="253" cy="18" r="1.4"/>
+  </g>
+</svg>

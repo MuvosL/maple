@@ -16,6 +16,7 @@ interface RenderComponents {
   header: QuartzComponent[]
   beforeBody: QuartzComponent[]
   pageBody: QuartzComponent
+  splitArticle?: boolean
   afterBody: QuartzComponent[]
   left: QuartzComponent[]
   right: QuartzComponent[]
@@ -258,7 +259,7 @@ export function renderPage(
     </div>
   )
 
-  const split = slug !== "index" && !!componentData.fileData.toc?.length
+  const split = components.splitArticle
   const lang = componentData.fileData.frontmatter?.lang ?? cfg.locale?.split("-")[0] ?? "en"
   const direction = i18n(cfg.locale).direction ?? "ltr"
   const doc = (

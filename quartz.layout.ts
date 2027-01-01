@@ -6,12 +6,13 @@ export const sharedPageComponents: SharedLayout = {
   head: Component.Head(),
   header: [Desktop],
   afterBody: [
-    ...[Component.Graph(), Component.Backlinks()].map((component) =>
-      Component.ConditionalRender({
-        component,
-        condition: ({ fileData }) => !!fileData.toc?.length && fileData.slug !== "index",
-      }),
-    ),
+    Component.ConditionalRender({
+      component: Component.Backlinks(),
+      condition: ({ fileData }) =>
+        fileData.slug !== "index" &&
+        !fileData.slug?.endsWith("/index") &&
+        !fileData.slug?.startsWith("tags/"),
+    }),
     Component.Feedback({ repo: "MuvosL/maple" }),
   ],
   footer: Component.Footer({ links: { GitHub: "https://github.com/MuvosL/maple" } }),
@@ -48,16 +49,14 @@ export const defaultContentPageLayout: PageLayout = {
     Component.ContentMeta(),
     Component.TagList(),
   ],
-  left,
-  right: [
-    Component.TableOfContents(),
-    ...[Component.Graph(), Component.Backlinks()].map((component) =>
-      Component.ConditionalRender({
-        component,
-        condition: ({ fileData }) => !fileData.toc?.length,
-      }),
-    ),
+  left: [
+    ...left,
+    Component.ConditionalRender({
+      component: Component.Graph(),
+      condition: ({ fileData }) => fileData.slug !== "index",
+    }),
   ],
+  right: [Component.TableOfContents()],
 }
 
 export const defaultListPageLayout: PageLayout = {

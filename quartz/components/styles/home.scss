@@ -165,16 +165,6 @@ body[data-slug="index"] #quartz-body .center {
   }
 }
 .home-sidebar-graph {
-  .graph-container {
-    --gray: #337563;
-    --lightgray: #a8c7d3;
-    --secondary: #c98c40;
-    :root[saved-theme="dark"] & {
-      --gray: #8bccaf;
-      --lightgray: #526879;
-      --secondary: #e4aa65;
-    }
-  }
   .maple-count {
     font-size: 11px;
     color: var(--maple-muted);
@@ -188,7 +178,7 @@ body[data-slug="index"] #quartz-body .center {
     position: relative;
     pointer-events: none;
     svg {
-      color: #8badc4;
+      color: #ac98bb;
       position: absolute;
       bottom: 0;
       width: 100%;

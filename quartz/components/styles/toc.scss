@@ -79,10 +79,10 @@
         background: var(--maple-hover);
       }
       &[aria-current] {
-        color: var(--secondary);
+        color: var(--tertiary);
         font-weight: 550;
-        background: var(--maple-hover);
-        box-shadow: inset 2px 0 var(--secondary);
+        background: var(--maple-active);
+        box-shadow: inset 2px 0 var(--tertiary);
       }
     }
     li > a {

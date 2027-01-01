@@ -46,7 +46,7 @@ async function processContent(
           right: [HomeGraph],
           pageBody: Home,
         }
-      : opts
+      : { ...opts, splitArticle: true }
   const content = renderPage(cfg, slug, componentData, layout, externalResources)
   return write({
     ctx,

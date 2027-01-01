@@ -1,9 +1,9 @@
 .note-activity {
-  --activity-0: #e8ece6;
-  --activity-1: #cbd9c4;
-  --activity-2: #a2bc98;
-  --activity-3: #779b70;
-  --activity-4: #507c4e;
+  --activity-0: #ede9f0;
+  --activity-1: #dcd1e4;
+  --activity-2: #bfaaca;
+  --activity-3: #9d83b3;
+  --activity-4: #75558c;
   position: relative;
   margin: 1.5rem 0 0;
   padding: 1.1rem 1.25rem 1.25rem;
@@ -179,11 +179,11 @@
 }
 
 :root[saved-theme="dark"] .note-activity {
-  --activity-0: #252b28;
-  --activity-1: #35483a;
-  --activity-2: #506e51;
-  --activity-3: #73956b;
-  --activity-4: #a1bd90;
+  --activity-0: #37313f;
+  --activity-1: #514360;
+  --activity-2: #746087;
+  --activity-3: #9f84b6;
+  --activity-4: #d2b7e6;
 }
 
 @media (max-width: 600px) {

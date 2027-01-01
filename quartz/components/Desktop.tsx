@@ -196,7 +196,7 @@ export const Desktop: QuartzComponent = (props) => {
         <hr />
         <div class="maple-zoom">
           缩放{control("out", "缩小", "minus")}
-          {control("reset", "100%")}
+          {control("reset", "110%")}
           {control("in", "放大", "plus")}
         </div>
         <hr />

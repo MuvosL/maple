@@ -56,7 +56,6 @@ function OutlineItem({ node }: { node: Branch }) {
 export default ((opts?: Partial<Options>) => {
   const layout = opts?.layout ?? "modern"
   const TableOfContents: QuartzComponent = ({ fileData, displayClass, cfg }) => {
-    if (!fileData.toc?.length) return null
     const title = i18n(cfg.locale).components.tableOfContents.title
     return (
       <details class={classNames(displayClass, "toc")} open={!fileData.collapseToc}>
@@ -64,7 +63,13 @@ export default ((opts?: Partial<Options>) => {
           <h3>{title}</h3>
         </summary>
         <ul class="toc-content" aria-label={title}>
-          {branches(fileData.toc).map((node) => (
+          {!fileData.toc?.length && (
+            <li class="empty-outline">
+              <strong>{fileData.frontmatter?.title}</strong>
+              <div>暂无章节</div>
+            </li>
+          )}
+          {branches(fileData.toc ?? []).map((node) => (
             <OutlineItem key={node.slug} node={node} />
           ))}
         </ul>
