@@ -346,7 +346,10 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     })
   }
 
+  let frame = 0
+  let transitionEnd = 0
   function renderPixiFromD3() {
+    animateTransition()
     renderNodes()
     renderLinks()
     renderLabels()
@@ -496,6 +499,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     width = graph.offsetWidth
     height = Math.max(graph.offsetHeight, 250)
     app.renderer.resize(window.innerWidth, window.innerHeight)
+    scheduleFrame()
   }
   // The sidebar also changes size when users toggle focus mode or the library.
   const observer =
@@ -505,6 +509,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
           width = graph.offsetWidth
           height = graph.offsetHeight
           app.renderer.resize(width, height)
+          scheduleFrame()
         })
       : undefined
   observer?.observe(graph)
@@ -569,6 +574,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
       .scaleExtent([0.25, viewportCanvas ? 8 : 4])
       .on("zoom", ({ transform }) => {
         currentTransform = transform
+        animateTransition()
         stage.scale.set(transform.k, transform.k)
         stage.position.set(transform.x, transform.y)
 
@@ -621,9 +627,17 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
   }
   document.addEventListener("themechange", refreshTheme)
 
-  let stopAnimation = false
+  // Render simulation ticks and interactions only. Alpha tweens last up to 200ms.
+  function scheduleFrame() {
+    if (!frame) frame = requestAnimationFrame(animate)
+  }
+  function animateTransition() {
+    transitionEnd = performance.now() + 220
+    scheduleFrame()
+  }
   function animate(time: number) {
-    if (stopAnimation) return
+    frame = 0
+    tweens.forEach((t) => t.update(time))
     if (viewportCanvas) {
       const bounds = graph.getBoundingClientRect()
       stage.position.set(bounds.left + currentTransform.x, bounds.top + currentTransform.y)
@@ -646,14 +660,17 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
         .stroke({ alpha: l.alpha, width: 1, color: l.color })
     }
 
-    tweens.forEach((t) => t.update(time))
     app.renderer.render(stage)
-    requestAnimationFrame(animate)
+    if (time < transitionEnd) scheduleFrame()
   }
 
-  requestAnimationFrame(animate)
+  simulation.on("tick.draw", scheduleFrame)
+  if (viewportCanvas) window.addEventListener("scroll", scheduleFrame, true)
+  scheduleFrame()
   return () => {
-    stopAnimation = true
+    simulation.on("tick.draw", null)
+    window.removeEventListener("scroll", scheduleFrame, true)
+    cancelAnimationFrame(frame)
     observer?.disconnect()
     simulation.stop()
     document.removeEventListener("themechange", refreshTheme)

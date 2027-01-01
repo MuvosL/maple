@@ -153,6 +153,9 @@ test("homepage labels stay hover-only and theme changes preserve canvas, zoom an
           force() {
             return this
           },
+          on() {
+            return this
+          },
           stop() {},
           alphaTarget() {
             return this
@@ -244,6 +247,7 @@ test("homepage labels stay hover-only and theme changes preserve canvas, zoom an
     "getComputedStyle",
     "fetchData",
     "requestAnimationFrame",
+    "cancelAnimationFrame",
     result.outputFiles[0].text,
   )(
     mocks,
@@ -256,6 +260,7 @@ test("homepage labels stay hover-only and theme changes preserve canvas, zoom an
       note: { title: "笔记", tags: [], links: [] },
     }),
     (callback: (time: number) => void) => frames.push(callback),
+    () => frames.pop(),
   )
   document.dispatchEvent(Object.assign(new Event("nav"), { detail: { url: "index" } }))
   await new Promise<void>((resolve) => setImmediate(resolve))
@@ -303,7 +308,13 @@ test("homepage labels stay hover-only and theme changes preserve canvas, zoom an
     assert.ok(labels.every((label) => label.alpha === 0))
     assert.equal(labels[0].style.fill, dark ? "#dddddd" : "#222222")
   }
+  assert.equal(frames.length, 1)
+  frames.shift()?.(performance.now() + 500)
+  assert.equal(frames.length, 0, "idle graph should stop scheduling frames")
+  window.dispatchEvent(new Event("scroll"))
+  assert.equal(frames.length, 1)
   cleanups.forEach((fn) => fn())
+  assert.equal(frames.length, 0)
   assert.equal(app.destroyed, true)
   assert.equal(canvases.length, 0)
 })

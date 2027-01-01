@@ -160,7 +160,7 @@ function createFolderNode(
           folderOuter.classList.toggle("open", open)
           icon.setAttribute("aria-expanded", String(open))
         },
-        open ? 150 : 240,
+        open ? 80 : 240,
       )
     }
     li.addEventListener("pointerenter", (e) => {
