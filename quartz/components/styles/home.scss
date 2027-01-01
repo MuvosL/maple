@@ -5,6 +5,19 @@ body[data-slug="index"] #quartz-body .center {
   .page-header .popover-hint > * {
     display: none;
   }
+  .home-cover {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2.35;
+    object-fit: cover;
+    object-position: center 35%;
+    border-radius: 14px;
+    margin: 0 0 20px;
+    @media (max-width: 760px) {
+      aspect-ratio: 16 / 9;
+    }
+  }
   .home-intro {
     h1 {
       margin: 0 0 16px;

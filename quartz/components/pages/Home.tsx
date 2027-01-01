@@ -124,6 +124,13 @@ export default (() => {
     }
     return (
       <article class="popover-hint home-panels">
+        <img
+          class="home-cover"
+          src="./static/home-fireworks.jpg"
+          width="1920"
+          height="1080"
+          alt="烟花映亮夜空，朋友们围在书桌前合影"
+        />
         <div class="home-intro">
           {renderNodes(root.children.slice(0, start < 0 ? undefined : start))}
         </div>

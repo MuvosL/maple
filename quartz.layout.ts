@@ -22,7 +22,7 @@ const left = [
   Component.Search(),
   Component.Explorer({
     title: "笔记库",
-    initialFolders: ["01_编程语言/index", "01_编程语言/Java/index"],
+    useSavedState: false,
     order: ["filter", "sort", "map"],
     // These functions are serialized and executed in the browser.
     filterFn: (node) => node.slugSegment !== "tags" && node.slug !== "index",

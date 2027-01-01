@@ -66,8 +66,9 @@ function toggleFolder(evt: MouseEvent) {
     })
   }
 
-  const stringifiedFileTree = JSON.stringify(currentExplorerState)
-  localStorage.setItem("fileTree", stringifiedFileTree)
+  if (folderContainer.closest('[data-savestate="true"]')) {
+    localStorage.setItem("fileTree", JSON.stringify(currentExplorerState))
+  }
 }
 
 function createFileNode(currentSlug: FullSlug, node: FileTrieNode): HTMLLIElement {
@@ -130,7 +131,10 @@ function createFolderNode(
   // want to open it anyways
   const simpleFolderPath = simplifySlug(folderPath)
   const folderIsPrefixOfCurrentSlug =
-    simpleFolderPath === currentSlug.slice(0, simpleFolderPath.length)
+    currentSlug === folderPath ||
+    currentSlug.startsWith(
+      simpleFolderPath.endsWith("/") ? simpleFolderPath : simpleFolderPath + "/",
+    )
 
   if (!isCollapsed || folderIsPrefixOfCurrentSlug) {
     folderOuter.classList.add("open")
@@ -140,6 +144,34 @@ function createFolderNode(
   icon.setAttribute("tabindex", "0")
   icon.setAttribute("aria-label", "展开或折叠" + node.displayName)
   icon.setAttribute("aria-expanded", String(folderOuter.classList.contains("open")))
+  if (!opts.useSavedState && !folderIsPrefixOfCurrentSlug) {
+    // Listen on the whole branch so moving into a descendant keeps its parents open.
+    let timer: number | undefined
+    function schedule(open: boolean) {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(
+        () => {
+          if (
+            !open &&
+            li.contains(document.activeElement) &&
+            document.activeElement?.matches(":focus-visible")
+          )
+            return
+          folderOuter.classList.toggle("open", open)
+          icon.setAttribute("aria-expanded", String(open))
+        },
+        open ? 150 : 240,
+      )
+    }
+    li.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse") schedule(true)
+    })
+    li.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "mouse") schedule(false)
+    })
+    folderContainer.addEventListener("click", () => window.clearTimeout(timer), true)
+    window.addCleanup(() => window.clearTimeout(timer))
+  }
   icon.addEventListener("keydown", (event) => {
     const e = event as KeyboardEvent
     if (e.key === "Enter" || e.key === " ") {
@@ -231,13 +263,13 @@ async function setupExplorer(currentSlug: FullSlug) {
 
     // restore explorer scrollTop position if it exists
     const scrollTop = sessionStorage.getItem("explorerScrollTop")
-    if (scrollTop) {
+    if (scrollTop && opts.useSavedState) {
       explorerUl.scrollTop = parseInt(scrollTop)
     } else {
       // try to scroll to the active element if it exists
       const activeElement = explorerUl.querySelector(".active")
       if (activeElement) {
-        activeElement.scrollIntoView({ behavior: "smooth" })
+        activeElement.scrollIntoView({ block: "nearest" })
       }
     }
 
