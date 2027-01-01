@@ -14,6 +14,10 @@ document.addEventListener("nav", () => {
   const preferences = ["compact", "quiet", "large", "nopeek", "latest"]
   for (const key of preferences)
     root.classList.toggle("maple-" + key, localStorage.getItem("maple." + key) === "1")
+  if (toc instanceof HTMLDetailsElement) {
+    toc.open = true
+    root.classList.remove("maple-quiet")
+  }
   function toggle(key: string) {
     const enabled = root.classList.toggle("maple-" + key)
     localStorage.setItem("maple." + key, enabled ? "1" : "0")
@@ -124,6 +128,12 @@ document.addEventListener("nav", () => {
       return
     }
     const action = button.dataset.action!
+    if (action === "outline" && toc && !mobile.matches) {
+      close()
+      if (reader()) find(".readermode")?.click()
+      else root.classList.toggle("maple-quiet")
+      return
+    }
     const next = find('[data-menu="' + action + '"]')
     if (next) {
       open(button, next)

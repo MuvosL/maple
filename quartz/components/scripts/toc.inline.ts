@@ -18,6 +18,7 @@ document.addEventListener("nav", () => {
   )
   if (!entries.length) return
 
+  const pane = article.closest<HTMLElement>(".center")!
   const header = document.querySelector(".maple-head")
   let active: HTMLAnchorElement | undefined
   let frame = 0
@@ -36,7 +37,11 @@ document.addEventListener("nav", () => {
 
   function update() {
     frame = 0
-    const line = (header?.getBoundingClientRect().bottom ?? 0) + 24
+    const independent =
+      pane.scrollHeight > pane.clientHeight && getComputedStyle(pane).overflowY === "auto"
+    const line = independent
+      ? pane.getBoundingClientRect().top + 24
+      : (header?.getBoundingClientRect().bottom ?? 0) + 24
     let low = 0,
       high = entries.length
     while (low < high) {
@@ -44,9 +49,10 @@ document.addEventListener("nav", () => {
       if (entries[mid].heading.getBoundingClientRect().top <= line) low = mid + 1
       else high = mid
     }
-    const bottom =
-      window.scrollY > 0 &&
-      window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+    const bottom = independent
+      ? pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2
+      : window.scrollY > 0 &&
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
     const link = entries[bottom ? entries.length - 1 : Math.max(0, low - 1)].link
     if (active === link) return
     active?.removeAttribute("aria-current")
@@ -71,6 +77,7 @@ document.addEventListener("nav", () => {
   }
   const abort = new AbortController()
   const { signal } = abort
+  pane.addEventListener("scroll", schedule, { passive: true, signal })
   window.addEventListener("scroll", schedule, { passive: true, signal })
   window.addEventListener("resize", schedule, { signal })
   const observer = new ResizeObserver((changes) => {

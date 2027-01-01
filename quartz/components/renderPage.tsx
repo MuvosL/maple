@@ -258,6 +258,7 @@ export function renderPage(
     </div>
   )
 
+  const split = slug !== "index" && !!componentData.fileData.toc?.length
   const lang = componentData.fileData.frontmatter?.lang ?? cfg.locale?.split("-")[0] ?? "en"
   const direction = i18n(cfg.locale).direction ?? "ltr"
   const doc = (
@@ -287,9 +288,10 @@ export function renderPage(
                   <BodyComponent {...componentData} />
                 ))}
               </div>
+              {split && <Footer {...componentData} />}
             </div>
             {RightComponent}
-            <Footer {...componentData} />
+            {!split && <Footer {...componentData} />}
           </Body>
         </div>
       </body>

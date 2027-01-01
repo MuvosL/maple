@@ -244,11 +244,66 @@
 #quartz-body:has(> .right:empty) [data-action="right"] {
   display: none;
 }
+body[data-slug="index"] #quartz-body [data-action="outline"],
+#quartz-body:has(> .right .toc) [data-action="right"] {
+  display: none;
+}
+
 @media (min-width: 761px) {
-  :root:not(.maple-quiet, [reader-mode="on"])
-    #quartz-body:has(> .right .toc)
-    [data-action="outline"] {
-    display: none;
+  #quartz-root:has(.maple-top) #quartz-body:has(> .right .toc) {
+    box-sizing: border-box;
+    height: calc(100dvh / var(--maple-scale));
+    padding: calc(var(--start) + 6px) 12px 12px;
+    grid-template-areas: "content aside";
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 21%, 320px);
+    gap: 12px;
+    > .center,
+    > .sidebar.right {
+      box-sizing: border-box;
+      min-height: 0;
+      height: 100%;
+      max-height: none;
+      border: 1px solid var(--lightgray);
+      border-radius: 14px;
+      background: var(--light);
+      scrollbar-width: thin;
+    }
+    > .center {
+      overflow: auto;
+      scroll-padding-top: 12px;
+      padding: 20px max(20px, calc((100% - 760px) / 2));
+      > footer {
+        width: 100%;
+        margin: 20px 0;
+        font-size: 13px;
+      }
+    }
+    > .sidebar.right {
+      position: static;
+      overflow: hidden;
+      padding: 8px;
+      > .toc {
+        position: relative;
+        height: 100%;
+        min-height: 0;
+      }
+      .toc-header {
+        display: none;
+      }
+      .toc-content {
+        position: absolute;
+        inset: 0;
+        max-height: none;
+        margin: 0;
+      }
+    }
+  }
+  :root:is(.maple-quiet, [reader-mode="on"])
+    #quartz-root:has(.maple-top)
+    #quartz-body:has(> .right .toc) {
+    grid-template-columns: minmax(0, 1fr) 0;
+    gap: 0;
   }
 }
 .maple-icon {

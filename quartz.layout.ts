@@ -5,7 +5,15 @@ import { Desktop, Library, Profile } from "./quartz/components/Desktop"
 export const sharedPageComponents: SharedLayout = {
   head: Component.Head(),
   header: [Desktop],
-  afterBody: [Component.Feedback({ repo: "MuvosL/maple" })],
+  afterBody: [
+    ...[Component.Graph(), Component.Backlinks()].map((component) =>
+      Component.ConditionalRender({
+        component,
+        condition: ({ fileData }) => !!fileData.toc?.length && fileData.slug !== "index",
+      }),
+    ),
+    Component.Feedback({ repo: "MuvosL/maple" }),
+  ],
   footer: Component.Footer({ links: { GitHub: "https://github.com/MuvosL/maple" } }),
 }
 
@@ -41,7 +49,15 @@ export const defaultContentPageLayout: PageLayout = {
     Component.TagList(),
   ],
   left,
-  right: [Component.TableOfContents(), Component.Graph(), Component.Backlinks()],
+  right: [
+    Component.TableOfContents(),
+    ...[Component.Graph(), Component.Backlinks()].map((component) =>
+      Component.ConditionalRender({
+        component,
+        condition: ({ fileData }) => !fileData.toc?.length,
+      }),
+    ),
+  ],
 }
 
 export const defaultListPageLayout: PageLayout = {
