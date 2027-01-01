@@ -41,11 +41,7 @@ export const defaultContentPageLayout: PageLayout = {
     Component.TagList(),
   ],
   left,
-  right: [
-    Component.Graph(),
-    Component.DesktopOnly(Component.TableOfContents()),
-    Component.Backlinks(),
-  ],
+  right: [Component.TableOfContents(), Component.Graph(), Component.Backlinks()],
 }
 
 export const defaultListPageLayout: PageLayout = {

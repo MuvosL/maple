@@ -38,6 +38,29 @@ export const TableOfContents: QuartzTransformerPlugin<Partial<Options>> = (userO
   const opts = { ...defaultOptions, ...userOpts }
   return {
     name: "TableOfContents",
+    htmlPlugins() {
+      return [
+        () => (tree, file) => {
+          const toc = file.data.toc
+          if (!toc?.length) return
+          // The HTML slugger sees deeper headings too, which can change duplicate
+          // suffixes. Prefer its final IDs when the rendered outline still matches.
+          const headings: { depth: number; id: string }[] = []
+          visit(tree, "element", (node) => {
+            if (!/^h[1-6]$/.test(node.tagName)) return
+            const depth = Number(node.tagName[1])
+            if (depth <= opts.maxDepth && typeof node.properties.id === "string") {
+              headings.push({ depth, id: node.properties.id })
+            }
+          })
+          if (headings.length !== toc.length) return
+          const firstLevel = Math.min(...headings.map((h) => h.depth))
+          if (toc.every((entry, i) => entry.depth === headings[i].depth - firstLevel)) {
+            file.data.toc = toc.map((entry, i) => ({ ...entry, slug: headings[i].id }))
+          }
+        },
+      ]
+    },
     markdownPlugins() {
       return [
         () => {

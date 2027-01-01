@@ -146,21 +146,9 @@
         margin: 4px 0 10px;
         color: var(--dark);
       }
-      .toc {
-        display: flex;
-      }
-      .toc-content.collapsed {
+      > :has(> h3 .section-toggle[aria-expanded="false"]) > :is(.graph-outer, ul) {
         display: none;
       }
-      .toc-content li > a {
-        font-weight: 400;
-        opacity: 0.66;
-      }
-      .toc-content li > a:is(.in-view, :hover) {
-        opacity: 1;
-        color: var(--secondary);
-      }
-      .toc-content,
       .backlinks ul {
         max-height: unset;
         overflow: visible;
@@ -256,6 +244,13 @@
 #quartz-body:has(> .right:empty) [data-action="right"] {
   display: none;
 }
+@media (min-width: 761px) {
+  :root:not(.maple-quiet, [reader-mode="on"])
+    #quartz-body:has(> .right .toc)
+    [data-action="outline"] {
+    display: none;
+  }
+}
 .maple-icon {
   display: block;
   flex: none;
@@ -318,10 +313,13 @@
 }
 .maple-head {
   z-index: 10;
-  left: calc(var(--inset) + 1px);
-  top: calc(var(--top) + 1px);
-  height: var(--head);
+  left: var(--inset);
+  top: var(--top);
+  height: calc(var(--head) + 1px);
   padding: 6px 12px;
+  // Paint the panel edge above scrolling content, including at fractional zoom.
+  border-top: 1px solid var(--lightgray);
+  border-left: 1px solid var(--lightgray);
   border-radius: 9px 0 0;
   background: color-mix(in srgb, var(--light) 95%, transparent);
   backdrop-filter: blur(8px);
@@ -454,9 +452,12 @@
     width: calc(var(--rail) - 18px);
   }
   &[data-menu="outline"] {
-    width: 310px;
+    width: 320px;
+    max-height: calc(100dvh / var(--maple-scale) - var(--start) - 16px);
+    background: var(--light);
   }
-  :is(button, a) {
+  > :is(button, a),
+  .maple-zoom button {
     width: 100%;
     min-height: 29px;
     border-radius: 9px;
@@ -588,6 +589,9 @@ html.maple-latest .left {
     padding-inline: 5%;
     > .sidebar.right {
       position: static;
+      > .toc {
+        display: none;
+      }
       max-height: none;
       margin: 20px 0;
       overflow: visible;

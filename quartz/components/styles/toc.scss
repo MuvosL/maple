@@ -1,66 +1,115 @@
-@use "../../styles/variables.scss" as *;
-
-.toc {
-  display: flex;
-  flex-direction: column;
-  overflow-y: hidden;
-  min-height: 1.4rem;
-  flex: 0 0.5 auto;
-  &:has(button.toc-header.collapsed) {
-    flex: 0 1 1.4rem;
-  }
-}
-
-button.toc-header {
-  background-color: transparent;
-  border: none;
-  text-align: left;
-  cursor: pointer;
-  padding: 0;
-  color: var(--dark);
-  display: flex;
-  align-items: center;
-
-  & h3 {
-    font-size: 1rem;
-    display: inline-block;
-    margin: 0;
-  }
-
-  & .fold {
-    margin-left: 0.5rem;
-    transition: transform 0.3s ease;
-    opacity: 0.8;
-  }
-
-  &.collapsed .fold {
-    transform: rotateZ(-90deg);
-  }
-}
-
-ul.toc-content.overflow {
-  list-style: none;
-  position: relative;
-  margin: 0.5rem 0;
-  padding: 0;
-  max-height: calc(100% - 2rem);
-  overscroll-behavior: contain;
-  list-style: none;
-
-  & > li > a {
-    color: var(--dark);
-    opacity: 0.35;
-    transition:
-      0.5s ease opacity,
-      0.3s ease color;
-    &.in-view {
-      opacity: 0.75;
+// Use native disclosures so a branch keeps its state when the outline moves.
+#quartz-body {
+  .toc-header,
+  .section-toggle,
+  .toc-content summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &::before {
+      content: "";
+      box-sizing: border-box;
+      width: 7px;
+      height: 7px;
+      flex: none;
+      border: solid currentColor;
+      border-width: 0 1.4px 1.4px 0;
+      color: var(--maple-muted);
+      margin: 0 9px 0 4px;
+      transform: rotate(-45deg);
+    }
+    &:hover::before {
+      color: var(--dark);
     }
   }
 
-  @for $i from 0 through 6 {
-    & .depth-#{$i} {
-      padding-left: calc(1rem * #{$i});
+  details[open] > summary::before,
+  .section-toggle[aria-expanded="true"]::before {
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .section-toggle {
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
+  }
+  .right .toc-header h3 {
+    margin: 4px 0;
+  }
+  .toc-content {
+    --indent: 14px;
+    max-height: max(112px, calc(51dvh / var(--maple-scale) - 36px));
+    margin: 6px 0 0;
+    padding: 0 3px 0 0;
+    list-style: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--lightgray) transparent;
+    li {
+      margin: 1px 0;
+      line-height: 1.5;
+    }
+    ul {
+      margin: 0 0 0 7px;
+      padding: 0 0 0 calc(var(--indent) - 8px);
+      list-style: none;
+      border-left: 1px solid var(--lightgray);
+    }
+    a {
+      display: block;
+      color: var(--maple-muted);
+      font: 400 13px/1.5 var(--bodyFont);
+      padding: 4px 6px;
+      min-width: 0;
+      border-radius: 5px;
+      overflow-wrap: anywhere;
+      text-wrap: pretty;
+      flex: 1;
+      &:hover,
+      &:focus-visible {
+        color: var(--dark);
+        background: var(--maple-hover);
+      }
+      &[aria-current] {
+        color: var(--secondary);
+        font-weight: 550;
+        background: var(--maple-hover);
+        box-shadow: inset 2px 0 var(--secondary);
+      }
+    }
+    li > a {
+      margin-left: 20px;
+    }
+    summary {
+      color: var(--maple-nav);
+    }
+    summary:hover::before {
+      color: var(--dark);
+    }
+  }
+  .maple-menu .toc-content {
+    max-height: calc(100dvh / var(--maple-scale) - var(--start) - 36px);
+    margin: 0;
+  }
+}
+@media (pointer: coarse) {
+  #quartz-body .toc-content {
+    a {
+      padding-block: 10px;
+    }
+    summary::before {
+      margin-inline: 8px 13px;
+    }
+    li > a {
+      margin-left: 28px;
     }
   }
 }

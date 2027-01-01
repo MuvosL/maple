@@ -66,12 +66,21 @@ const defaultOptions: GraphOptions = {
 }
 
 export default ((opts?: Partial<GraphOptions>) => {
-  const Graph: QuartzComponent = ({ displayClass, cfg }: QuartzComponentProps) => {
+  const Graph: QuartzComponent = ({ displayClass, cfg, fileData }: QuartzComponentProps) => {
+    const title = opts?.title ?? i18n(cfg.locale).components.graph.title
     const localGraph = { ...defaultOptions.localGraph, ...opts?.localGraph }
     const globalGraph = { ...defaultOptions.globalGraph, ...opts?.globalGraph }
     return (
       <div class={classNames(displayClass, "graph")}>
-        <h3>{opts?.title ?? i18n(cfg.locale).components.graph.title}</h3>
+        <h3>
+          {fileData.slug === "index" ? (
+            title
+          ) : (
+            <button type="button" class="section-toggle" data-action="section" aria-expanded="true">
+              {title}
+            </button>
+          )}
+        </h3>
         <div class="graph-outer">
           <div class="graph-container" data-cfg={JSON.stringify(localGraph)}></div>
           {opts?.enableGlobalGraph !== false && (

@@ -30,7 +30,11 @@ export default ((opts?: Partial<BacklinksOptions>) => {
     }
     return (
       <div class={classNames(displayClass, "backlinks")}>
-        <h3>{i18n(cfg.locale).components.backlinks.title}</h3>
+        <h3>
+          <button type="button" class="section-toggle" data-action="section" aria-expanded="true">
+            {i18n(cfg.locale).components.backlinks.title}
+          </button>
+        </h3>
         <OverflowList>
           {backlinkFiles.length > 0 ? (
             backlinkFiles.map((f) => (

@@ -5,6 +5,8 @@ document.addEventListener("nav", () => {
   if (!page?.querySelector(".maple-top")) return
   const mobile = matchMedia("(max-width: 760px)")
   const find = (selector: string) => page.querySelector<HTMLElement>(selector)
+  const toc = find(".right .toc")
+  const outlineList = find(".right .toc-content")
   const abort = new AbortController()
   const { signal } = abort
   let trigger: HTMLElement | null = null
@@ -32,6 +34,7 @@ document.addEventListener("nav", () => {
   }
   let zoom = setZoom(Number(localStorage.getItem("maple.zoom")))
   function close() {
+    if (toc && outlineList && menu?.contains(outlineList)) toc.append(outlineList)
     if (menu) menu.hidden = true
     trigger?.setAttribute("aria-expanded", "false")
     trigger = menu = null
@@ -47,13 +50,18 @@ document.addEventListener("nav", () => {
     const x = account ? 10 : rect.left / scale
     const below = rect.bottom / scale + 4
     const top =
-      account || below + menu.offsetHeight > height - 6
+      account || (below + menu.offsetHeight > height - 6 && rect.top / scale > height / 2)
         ? rect.top / scale - menu.offsetHeight - 5
         : below
     menu.style.left = Math.max(5, Math.min(width - menu.offsetWidth - 6, x)) + "px"
     menu.style.top = Math.max(5, Math.min(height - menu.offsetHeight - 6, top)) + "px"
   }
   function outline(target: HTMLElement) {
+    // Move the native list so the same links, folds and scroll tracking work in both views.
+    if (outlineList) {
+      target.replaceChildren(outlineList)
+      return
+    }
     target.replaceChildren()
     const headings = page!.querySelectorAll<HTMLElement>(
       ".center > article :is(h1,h2,h3)[id],.center > article > details > summary",
@@ -131,6 +139,12 @@ document.addEventListener("nav", () => {
     close()
     if (["side", "right"].includes(action) && reader()) find(".readermode")?.click()
     switch (action) {
+      case "section":
+        button.setAttribute(
+          "aria-expanded",
+          String(button.getAttribute("aria-expanded") !== "true"),
+        )
+        break
       case "back":
         history.back()
         break
@@ -192,7 +206,14 @@ document.addEventListener("nav", () => {
     },
     { signal, capture: true },
   )
-  mobile.addEventListener("change", dismissDrawer, { signal })
+  mobile.addEventListener(
+    "change",
+    () => {
+      close()
+      dismissDrawer()
+    },
+    { signal },
+  )
   window.addEventListener("resize", position, { signal })
   window.addCleanup(() => {
     abort.abort()

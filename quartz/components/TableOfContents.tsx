@@ -6,73 +6,74 @@ import { classNames } from "../util/lang"
 // @ts-ignore
 import script from "./scripts/toc.inline"
 import { i18n } from "../i18n"
-import OverflowListFactory from "./OverflowList"
-import { concatenateResources } from "../util/resources"
+import type { QuartzPluginData } from "../plugins/vfile"
 
 interface Options {
   layout: "modern" | "legacy"
 }
 
-const defaultOptions: Options = {
-  layout: "modern",
+type Entry = NonNullable<QuartzPluginData["toc"]>[number]
+type Branch = Entry & { children: Branch[] }
+
+// Attach skipped heading levels to their nearest preceding parent.
+function branches(entries: Entry[]) {
+  const roots: Branch[] = []
+  const stack: Branch[] = []
+  for (const entry of entries) {
+    while (stack.length && stack.at(-1)!.depth >= entry.depth) stack.pop()
+    const node = { ...entry, children: [] }
+    const siblings = stack.at(-1)?.children ?? roots
+    siblings.push(node)
+    stack.push(node)
+  }
+  return roots
 }
 
-let numTocs = 0
-export default ((opts?: Partial<Options>) => {
-  const layout = opts?.layout ?? defaultOptions.layout
-  const { OverflowList, overflowListAfterDOMLoaded } = OverflowListFactory()
-  const TableOfContents: QuartzComponent = ({
-    fileData,
-    displayClass,
-    cfg,
-  }: QuartzComponentProps) => {
-    if (!fileData.toc) {
-      return null
-    }
+function OutlineItem({ node }: { node: Branch }) {
+  const link = (
+    <a href={"#" + node.slug} data-for={node.slug} title={node.text}>
+      {node.text}
+    </a>
+  )
+  return (
+    <li>
+      {node.children.length ? (
+        <details open>
+          <summary>{link}</summary>
+          <ul>
+            {node.children.map((child) => (
+              <OutlineItem key={child.slug} node={child} />
+            ))}
+          </ul>
+        </details>
+      ) : (
+        link
+      )}
+    </li>
+  )
+}
 
-    const id = `toc-${numTocs++}`
+export default ((opts?: Partial<Options>) => {
+  const layout = opts?.layout ?? "modern"
+  const TableOfContents: QuartzComponent = ({ fileData, displayClass, cfg }) => {
+    if (!fileData.toc?.length) return null
+    const title = i18n(cfg.locale).components.tableOfContents.title
     return (
-      <div class={classNames(displayClass, "toc")}>
-        <button
-          type="button"
-          class={fileData.collapseToc ? "collapsed toc-header" : "toc-header"}
-          aria-controls={id}
-          aria-expanded={!fileData.collapseToc}
-        >
-          <h3>{i18n(cfg.locale).components.tableOfContents.title}</h3>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            class="fold"
-          >
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </button>
-        <OverflowList
-          id={id}
-          class={fileData.collapseToc ? "collapsed toc-content" : "toc-content"}
-        >
-          {fileData.toc.map((tocEntry) => (
-            <li key={tocEntry.slug} class={`depth-${tocEntry.depth}`}>
-              <a href={`#${tocEntry.slug}`} data-for={tocEntry.slug}>
-                {tocEntry.text}
-              </a>
-            </li>
+      <details class={classNames(displayClass, "toc")} open={!fileData.collapseToc}>
+        <summary class="toc-header">
+          <h3>{title}</h3>
+        </summary>
+        <ul class="toc-content" aria-label={title}>
+          {branches(fileData.toc).map((node) => (
+            <OutlineItem key={node.slug} node={node} />
           ))}
-        </OverflowList>
-      </div>
+        </ul>
+      </details>
     )
   }
 
   TableOfContents.css = modernStyle
-  TableOfContents.afterDOMLoaded = concatenateResources(script, overflowListAfterDOMLoaded)
+  TableOfContents.afterDOMLoaded = script
 
   const LegacyTableOfContents: QuartzComponent = ({ fileData, cfg }: QuartzComponentProps) => {
     if (!fileData.toc) {
