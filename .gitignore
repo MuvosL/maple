@@ -11,3 +11,6 @@ replit.nix
 .idea/
 docs
 
+# Local debug log
+/debug.log
+
