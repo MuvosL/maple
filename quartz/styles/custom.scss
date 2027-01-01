@@ -1,3 +1,627 @@
 @use "./base.scss";
 
-// put your custom CSS here!
+:root:has(.maple-top) {
+  --bodyFont:
+    "Segoe UI", -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI", "Microsoft YaHei",
+    sans-serif;
+  --headerFont: var(--bodyFont);
+  --maple-bg: #f7f9fc;
+  --maple-nav: #46494e;
+  --maple-muted: #71757d;
+  --maple-active: #eaedf0;
+  --maple-hover: #eff1f4;
+  --light: #feffff;
+  --lightgray: #e6e7ea;
+  --darkgray: #31353b;
+  --dark: #26282b;
+  --gray: #70757c;
+  --secondary: #295c78;
+  --tertiary: #337563;
+  --maple-scale: 1;
+  --rail: clamp(216px, 15.96vw, 324px);
+  --inset: var(--rail);
+  --top: 34px;
+  --head: 46px;
+  --start: calc(var(--top) + var(--head));
+  --maple-right: clamp(176px, 17vw, 250px);
+  --maple-gap: clamp(32px, 5vw, 100px);
+  zoom: var(--maple-scale);
+  width: auto;
+  scroll-padding-top: calc(var(--start) + 12px);
+  &[saved-theme="dark"] {
+    --maple-bg: #1d1e20;
+    --maple-nav: #d8dadd;
+    --maple-muted: #acb0b6;
+    --maple-active: #36383b;
+    --maple-hover: #303235;
+    --light: #242526;
+    --lightgray: #3c3e43;
+    --darkgray: #dadee0;
+    --dark: #ebedef;
+    --gray: #a4a7ad;
+    --secondary: #acd4e8;
+    --tertiary: #8bccaf;
+  }
+  &.maple-compact,
+  &[reader-mode="on"] {
+    --inset: 0px;
+  }
+  &.maple-quiet,
+  &[reader-mode="on"],
+  &:has(.right:empty) {
+    --maple-right: 0px;
+    --maple-gap: 0px;
+  }
+  body {
+    background: var(--maple-bg);
+  }
+}
+#quartz-root:has(.maple-top) {
+  max-width: none;
+  margin: 0;
+  &::before {
+    content: "";
+    position: fixed;
+    inset: var(--top) 0 0 var(--inset);
+    border: 1px solid var(--lightgray);
+    border-right: none;
+    border-radius: 9px 0 0 9px;
+    background: var(--light);
+    pointer-events: none;
+  }
+  #quartz-body {
+    position: relative;
+    display: grid;
+    margin-left: var(--inset);
+    padding: calc(var(--start) + 24px) 4% 0;
+    grid-template-columns: minmax(0, 736px) var(--maple-right);
+    grid-template-rows: auto auto;
+    grid-template-areas: "content aside" "foot aside";
+    gap: 0 var(--maple-gap);
+    align-items: start;
+    justify-content: center;
+    > .center {
+      grid-area: content;
+      min-width: 0;
+      width: 100%;
+      margin: 0;
+    }
+    > footer {
+      grid-area: foot;
+      font-size: 13px;
+      min-width: 0;
+      width: 100%;
+      margin: 0 0 26px;
+    }
+    .page-header {
+      margin: 0;
+      header {
+        margin: 0;
+      }
+    }
+    > .sidebar.left {
+      position: fixed;
+      inset: var(--top) auto 0 0;
+      width: var(--rail);
+      height: auto;
+      padding: 0 11px 4px;
+      align-items: stretch;
+      gap: 0;
+      flex-direction: column;
+      background: var(--maple-bg);
+      color: var(--maple-nav);
+      font-size: 13px;
+      opacity: 1;
+      z-index: 12;
+      &:has(.search-container.active) {
+        z-index: 1001 !important;
+      }
+      > .darkmode,
+      > .readermode {
+        display: none;
+      }
+    }
+    > .sidebar.right {
+      grid-area: aside;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      position: sticky;
+      top: calc(var(--start) + 24px);
+      width: 100%;
+      height: auto;
+      max-height: calc(100dvh / var(--maple-scale) - var(--start) - 40px);
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      padding: 0;
+      margin: 0;
+      font-size: 13px;
+      > * {
+        flex: none;
+        max-height: none;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 4px 0 10px;
+        color: var(--dark);
+      }
+      .toc {
+        display: flex;
+      }
+      .toc-content.collapsed {
+        display: none;
+      }
+      .toc-content li > a {
+        font-weight: 400;
+        opacity: 0.66;
+      }
+      .toc-content li > a:is(.in-view, :hover) {
+        opacity: 1;
+        color: var(--secondary);
+      }
+      .toc-content,
+      .backlinks ul {
+        max-height: unset;
+        overflow: visible;
+        margin: 0;
+        font-size: 13px;
+      }
+      .backlinks a {
+        font-weight: 400;
+        background: none;
+      }
+      .graph-outer {
+        height: clamp(144px, 14vw, 200px);
+        border: 0;
+        margin: 0;
+      }
+      .graph-container {
+        width: 100%;
+        height: 100%;
+      }
+      &:has(.global-graph-outer.active) {
+        z-index: 1000 !important;
+      }
+    }
+  }
+  .center {
+    font-size: 14px;
+    line-height: 1.75;
+    h1 {
+      font-size: 1.65em;
+      letter-spacing: -0.45px;
+      margin: 14px 0 8px;
+    }
+    h2 {
+      font-size: 1.25em;
+    }
+    h3 {
+      font-size: 1.1em;
+    }
+    .breadcrumb-container,
+    .content-meta,
+    .tags {
+      font-size: 13px;
+    }
+    article :is(p, li) {
+      line-height: 1.85;
+    }
+    article pre {
+      font-size: 0.9em;
+    }
+    > hr {
+      margin: 26px 0 0;
+      border-color: var(--lightgray);
+    }
+  }
+  .feedback-card {
+    border: 0;
+    background: none;
+    margin: 24px 0;
+    padding: 0;
+    font-size: 13px;
+  }
+  .feedback-title {
+    font-size: 15px;
+  }
+  .feedback-desc,
+  .feedback-btn {
+    font-size: 13px;
+  }
+  .feedback-btn {
+    background: var(--maple-hover);
+    color: var(--dark);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-weight: 500;
+  }
+}
+:root.maple-large #quartz-root #quartz-body .center {
+  font-size: 16px;
+}
+:root.maple-nopeek .popover {
+  display: none !important;
+}
+:root:is(.maple-quiet, [reader-mode="on"])
+  #quartz-root
+  #quartz-body
+  > .sidebar.right:not(:has(.global-graph-outer.active)) {
+  display: none;
+}
+:root:has(.search-container.active, .global-graph-outer.active) {
+  overflow: hidden;
+}
+
+#quartz-body:has(> .right:empty) [data-action="right"] {
+  display: none;
+}
+.maple-icon {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+:is(.maple-top, .maple-head, .maple-library, .maple-menu, .maple-user) {
+  font: 400 13px/1.45 var(--bodyFont);
+  color: var(--maple-nav);
+  :is(button, a) {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    border-radius: 7px;
+    min-height: 28px;
+    cursor: pointer;
+    padding: 4px 8px;
+    box-sizing: border-box;
+    &:hover,
+    &[aria-expanded="true"] {
+      background: var(--maple-hover);
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+  img {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin: 0;
+  }
+}
+.maple-top,
+.maple-head {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  position: fixed;
+  right: 0;
+  gap: 2px;
+}
+.maple-top {
+  inset: 0 0 auto;
+  height: var(--top);
+  padding: 2px 8px;
+  background: var(--maple-bg);
+  z-index: 15;
+  color: var(--maple-muted);
+  button:not(:has(svg)) {
+    padding-inline: 10px;
+  }
+}
+.maple-head {
+  z-index: 10;
+  left: calc(var(--inset) + 1px);
+  top: calc(var(--top) + 1px);
+  height: var(--head);
+  padding: 6px 12px;
+  border-radius: 9px 0 0;
+  background: color-mix(in srgb, var(--light) 95%, transparent);
+  backdrop-filter: blur(8px);
+  button:first-child {
+    margin-right: auto;
+    min-width: 0;
+    font-weight: 550;
+    color: var(--dark);
+    span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    svg {
+      width: 12px;
+    }
+  }
+}
+.maple-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 47px;
+  padding-right: 32px;
+  margin-bottom: 8px;
+  button:first-child {
+    font-weight: 650;
+    font-size: 18px;
+    letter-spacing: -0.65px;
+    gap: 6px;
+  }
+  button:first-child svg {
+    width: 12px;
+  }
+  svg {
+    color: var(--maple-muted);
+  }
+}
+.maple-library {
+  margin-bottom: 10px;
+}
+.maple-library .maple-home {
+  min-height: 30px;
+  gap: 9px;
+  border-radius: 14px;
+  &[aria-current] {
+    background: var(--maple-active);
+    color: var(--dark);
+  }
+}
+.maple-user {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: auto;
+  padding-top: 12px;
+  button {
+    min-height: 32px;
+    border-radius: 9px;
+  }
+  button:first-child {
+    flex: 1;
+    color: var(--dark);
+  }
+  [data-action="theme"] svg:last-child {
+    display: none;
+  }
+}
+:root[saved-theme="dark"] .maple-user [data-action="theme"] {
+  svg:first-child {
+    display: none;
+  }
+  svg:last-child {
+    display: block;
+  }
+}
+#quartz-body .left .search {
+  position: absolute;
+  top: 9px;
+  right: 11px;
+  > button.search-button {
+    border: 0;
+    width: 32px;
+    height: 29px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 7px;
+    &:hover {
+      background: var(--maple-hover);
+    }
+    p {
+      display: none;
+    }
+    svg {
+      min-width: 14px;
+      width: 14px;
+      margin: 0;
+      .search-path {
+        stroke: var(--maple-muted);
+        stroke-width: 1.4px;
+      }
+    }
+  }
+  .search-container {
+    width: 100%;
+    height: 100%;
+    font-size: 16px;
+    color: var(--darkgray);
+  }
+}
+.maple-menu {
+  position: fixed;
+  box-sizing: border-box;
+  z-index: 30;
+  padding: 6px;
+  width: 210px;
+  max-width: 96%;
+  max-height: calc(100dvh / var(--maple-scale) - 12px);
+  overflow: auto;
+  scrollbar-width: thin;
+  background: color-mix(in srgb, var(--light) 94%, transparent);
+  backdrop-filter: blur(1px);
+  border: 1px solid var(--lightgray);
+  border-radius: 16px;
+  color: var(--dark);
+  box-shadow:
+    0 7px 22px #121b2a18,
+    0 1px 4px #121b2a0a;
+  &.maple-account {
+    width: calc(var(--rail) - 18px);
+  }
+  &[data-menu="outline"] {
+    width: 310px;
+  }
+  :is(button, a) {
+    width: 100%;
+    min-height: 29px;
+    border-radius: 9px;
+  }
+  .maple-icon {
+    width: 15px;
+    height: 15px;
+  }
+  small {
+    font-size: 12px;
+    color: var(--maple-muted);
+    margin-left: auto;
+    display: block;
+  }
+  hr {
+    height: 1px;
+    background: var(--lightgray);
+    border: 0;
+    margin: 4px 7px;
+  }
+  .maple-caption,
+  .maple-key,
+  .maple-id,
+  .maple-zoom {
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .maple-caption {
+    color: var(--maple-muted);
+  }
+  .maple-zoom {
+    gap: 1px;
+    padding: 1px 4px 1px 9px;
+    button {
+      width: auto;
+      padding: 4px 6px;
+    }
+    button:first-child {
+      margin-left: auto;
+    }
+  }
+}
+a.maple-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--maple-nav);
+  font: 400 13px/1.5 var(--bodyFont);
+  min-height: 34px;
+  span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  time {
+    margin-left: auto;
+    color: var(--maple-muted);
+    font-size: 11px;
+  }
+  &:hover {
+    color: var(--secondary);
+  }
+}
+.left .maple-latest {
+  display: none;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 7px 8px;
+  > div {
+    color: var(--maple-muted);
+    margin-bottom: 8px;
+  }
+}
+html.maple-latest .left {
+  .explorer {
+    display: none;
+  }
+  .maple-latest {
+    display: block;
+  }
+}
+@mixin hidden-rail {
+  #quartz-root #quartz-body > .sidebar.left {
+    width: 0;
+    padding: 0;
+    z-index: 16;
+    > :not(.search) {
+      display: none;
+    }
+    .search {
+      position: fixed;
+      top: 3px;
+      right: 8px;
+    }
+  }
+}
+:root[reader-mode="on"],
+:root.maple-compact:not(.maple-drawer) {
+  @include hidden-rail;
+}
+@media (max-width: 940px) {
+  :root:has(.maple-top) {
+    --rail: 192px;
+    --maple-gap: 24px;
+    --maple-right: 158px;
+  }
+  #quartz-root:has(.maple-top) #quartz-body {
+    padding-inline: 3%;
+  }
+}
+@media (max-width: 760px) {
+  :root:has(.maple-top) {
+    --rail: min(264px, 90vw / var(--maple-scale));
+    --inset: 0px;
+    --maple-right: 0px;
+    --maple-gap: 0px;
+  }
+  :root:not(.maple-drawer) {
+    @include hidden-rail;
+  }
+  :root.maple-drawer #quartz-root #quartz-body > .sidebar.left {
+    box-shadow: 0 8px 26px #0002;
+  }
+  #quartz-root:has(.maple-top) #quartz-body {
+    grid-template-areas: "content" "aside" "foot";
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 5%;
+    > .sidebar.right {
+      position: static;
+      max-height: none;
+      margin: 20px 0;
+      overflow: visible;
+      .graph-outer {
+        height: 210px;
+      }
+    }
+  }
+  .maple-head {
+    padding-inline: 5px;
+  }
+  .maple-top {
+    gap: 0;
+    padding: 0 40px 0 4px;
+    button:not(:has(svg)) {
+      padding-inline: 6px;
+    }
+  }
+}
+@media (max-width: 380px) {
+  .maple-top button:is([data-action="back"], [data-action="forward"]) {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  :root:has(.maple-top) {
+    --top: 44px;
+  }
+  .maple-top button,
+  .maple-head button,
+  .maple-user button,
+  .maple-menu :is(button, a),
+  .explorer li > a,
+  .explorer .folder-container {
+    min-height: 40px;
+  }
+}

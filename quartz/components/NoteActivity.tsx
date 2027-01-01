@@ -11,7 +11,10 @@ export default (() => {
       ctx.argv.directory,
       allFiles.flatMap((file) => (file.filePath ? [file.filePath] : [])),
     )
-    const latest = activity.years.at(-1)?.year
+    // Keep the calendar useful across New Year before the first edit of the new year.
+    const latest =
+      activity.years.findLast(({ days }) => days.some((day) => day.inYear && day.total > 0))
+        ?.year ?? activity.years.at(-1)?.year
     const multipleYears = activity.years.length > 1
     const level = (total: number) =>
       total === 0 ? 0 : total <= 100 ? 1 : total <= 500 ? 2 : total <= 2000 ? 3 : 4
@@ -24,7 +27,12 @@ export default (() => {
             <div class="note-activity-navigation" aria-label="选择年份">
               {multipleYears ? (
                 <>
-                  <button type="button" data-year-step="-1" aria-label="上一年">
+                  <button
+                    type="button"
+                    data-year-step="-1"
+                    disabled={latest === activity.years[0].year}
+                    aria-label="上一年"
+                  >
                     ‹
                   </button>
                   <select class="note-activity-year" aria-label="年份">
@@ -34,7 +42,12 @@ export default (() => {
                       </option>
                     ))}
                   </select>
-                  <button type="button" data-year-step="1" disabled aria-label="下一年">
+                  <button
+                    type="button"
+                    data-year-step="1"
+                    disabled={latest === activity.years.at(-1)?.year}
+                    aria-label="下一年"
+                  >
                     ›
                   </button>
                 </>

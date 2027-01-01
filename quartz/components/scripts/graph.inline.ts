@@ -166,8 +166,8 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
       })),
   }
 
-  let width = graph.offsetWidth
-  let height = Math.max(graph.offsetHeight, 250)
+  let width = graph.offsetWidth || 220
+  let height = graph.offsetHeight || 250
 
   // we virtualize the simulation and use pixi to actually render it
   const simulation: Simulation<NodeData, LinkData> = forceSimulation<NodeData>(graphData.nodes)
@@ -191,7 +191,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     "--bodyFont",
   ] as const
   const readTheme = () => {
-    const style = getComputedStyle(document.documentElement)
+    const style = getComputedStyle(graph)
     return Object.fromEntries(cssVars.map((key) => [key, style.getPropertyValue(key)])) as Record<
       (typeof cssVars)[number],
       string
@@ -497,6 +497,17 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     height = Math.max(graph.offsetHeight, 250)
     app.renderer.resize(window.innerWidth, window.innerHeight)
   }
+  // The sidebar also changes size when users toggle focus mode or the library.
+  const observer =
+    !viewportCanvas && typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(() => {
+          if (!graph.offsetWidth || !graph.offsetHeight) return
+          width = graph.offsetWidth
+          height = graph.offsetHeight
+          app.renderer.resize(width, height)
+        })
+      : undefined
+  observer?.observe(graph)
   if (viewportCanvas) {
     graph.addEventListener("pointermove", handleViewportPointer)
     graph.addEventListener("pointerdown", handleViewportPointer)
@@ -643,6 +654,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
   requestAnimationFrame(animate)
   return () => {
     stopAnimation = true
+    observer?.disconnect()
     simulation.stop()
     document.removeEventListener("themechange", refreshTheme)
     if (viewportCanvas) {

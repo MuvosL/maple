@@ -1,23 +1,35 @@
 import { PageLayout, SharedLayout } from "./quartz/cfg"
 import * as Component from "./quartz/components"
+import { Desktop, Library, Profile } from "./quartz/components/Desktop"
 
-// components shared across all pages
 export const sharedPageComponents: SharedLayout = {
   head: Component.Head(),
-  header: [],
-  afterBody: [
-    Component.Feedback({
-      repo: "MuvosL/maple" as `${string}/${string}`,
-    }),
-  ],
-  footer: Component.Footer({
-    links: {
-      GitHub: "https://github.com/MuvosL/maple",
-    },
-  }),
+  header: [Desktop],
+  afterBody: [Component.Feedback({ repo: "MuvosL/maple" })],
+  footer: Component.Footer({ links: { GitHub: "https://github.com/MuvosL/maple" } }),
 }
 
-// components for pages that display a single page (e.g. a single note)
+const left = [
+  Library,
+  Component.Search(),
+  Component.Explorer({
+    title: "笔记库",
+    initialFolders: ["01_编程语言/index", "01_编程语言/Java/index"],
+    order: ["filter", "sort", "map"],
+    // These functions are serialized and executed in the browser.
+    filterFn: (node) => node.slugSegment !== "tags" && node.slug !== "index",
+    mapFn: (node) => {
+      if (node.isFolder) {
+        const name = node.displayName.replace(/^\d+_/, "")
+        node.displayName = name === "AI" ? "人工智能" : name === "书写" ? "阅读与写作" : name
+      }
+    },
+  }),
+  Profile,
+  Component.Darkmode(),
+  Component.ReaderMode(),
+]
+
 export const defaultContentPageLayout: PageLayout = {
   beforeBody: [
     Component.ConditionalRender({
@@ -27,23 +39,8 @@ export const defaultContentPageLayout: PageLayout = {
     Component.ArticleTitle(),
     Component.ContentMeta(),
     Component.TagList(),
-    Component.NoteActivity(),
   ],
-  left: [
-    Component.PageTitle(),
-    Component.MobileOnly(Component.Spacer()),
-    Component.Flex({
-      components: [
-        {
-          Component: Component.Search(),
-          grow: true,
-        },
-        { Component: Component.Darkmode() },
-        { Component: Component.ReaderMode() },
-      ],
-    }),
-    Component.Explorer(),
-  ],
+  left,
   right: [
     Component.Graph(),
     Component.DesktopOnly(Component.TableOfContents()),
@@ -51,22 +48,8 @@ export const defaultContentPageLayout: PageLayout = {
   ],
 }
 
-// components for pages that display lists of pages  (e.g. tags or folders)
 export const defaultListPageLayout: PageLayout = {
   beforeBody: [Component.Breadcrumbs(), Component.ArticleTitle(), Component.ContentMeta()],
-  left: [
-    Component.PageTitle(),
-    Component.MobileOnly(Component.Spacer()),
-    Component.Flex({
-      components: [
-        {
-          Component: Component.Search(),
-          grow: true,
-        },
-        { Component: Component.Darkmode() },
-      ],
-    }),
-    Component.Explorer(),
-  ],
+  left,
   right: [],
 }

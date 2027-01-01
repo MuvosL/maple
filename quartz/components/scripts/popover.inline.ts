@@ -10,7 +10,10 @@ async function mouseEnterHandler(
   { clientX, clientY }: { clientX: number; clientY: number },
 ) {
   const link = (activeAnchor = this)
-  if (link.dataset.noPopover === "true") {
+  if (
+    link.dataset.noPopover === "true" ||
+    document.documentElement.classList.contains("maple-nopeek")
+  ) {
     return
   }
 

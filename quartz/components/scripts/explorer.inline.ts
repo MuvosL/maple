@@ -42,17 +42,7 @@ function toggleFolder(evt: MouseEvent) {
   const target = evt.target as MaybeHTMLElement
   if (!target) return
 
-  // Check if target was svg icon or button
-  const isSvg = target.nodeName === "svg"
-
-  // corresponding <ul> element relative to clicked button/folder
-  const folderContainer = (
-    isSvg
-      ? // svg -> div.folder-container
-        target.parentElement
-      : // button.folder-button -> div -> div.folder-container
-        target.parentElement?.parentElement
-  ) as MaybeHTMLElement
+  const folderContainer = target.closest<HTMLElement>(".folder-container")
   if (!folderContainer) return
   const childFolderContainer = folderContainer.nextElementSibling as MaybeHTMLElement
   if (!childFolderContainer) return
@@ -61,6 +51,7 @@ function toggleFolder(evt: MouseEvent) {
 
   // Collapse folder container
   const isCollapsed = !childFolderContainer.classList.contains("open")
+  folderContainer.querySelector(".folder-icon")?.setAttribute("aria-expanded", String(!isCollapsed))
   setFolderState(childFolderContainer, isCollapsed)
 
   const currentFolderState = currentExplorerState.find(
@@ -87,6 +78,7 @@ function createFileNode(currentSlug: FullSlug, node: FileTrieNode): HTMLLIElemen
   a.href = resolveRelative(currentSlug, node.slug)
   a.dataset.for = node.slug
   a.textContent = node.displayName
+  a.title = node.displayName
 
   if (currentSlug === node.slug) {
     a.classList.add("active")
@@ -143,6 +135,18 @@ function createFolderNode(
   if (!isCollapsed || folderIsPrefixOfCurrentSlug) {
     folderOuter.classList.add("open")
   }
+  const icon = folderContainer.querySelector(".folder-icon")!
+  icon.setAttribute("role", "button")
+  icon.setAttribute("tabindex", "0")
+  icon.setAttribute("aria-label", "展开或折叠" + node.displayName)
+  icon.setAttribute("aria-expanded", String(folderOuter.classList.contains("open")))
+  icon.addEventListener("keydown", (event) => {
+    const e = event as KeyboardEvent
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault()
+      icon.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+    }
+  })
 
   for (const child of node.children) {
     const childNode = child.isFolder
@@ -175,6 +179,11 @@ async function setupExplorer(currentSlug: FullSlug) {
     const oldIndex = new Map<string, boolean>(
       serializedExplorerState.map((entry: FolderState) => [entry.path, entry.collapsed]),
     )
+    if (currentSlug === "index" && !storageTree) {
+      for (const folder of JSON.parse(explorer.dataset.initialFolders ?? "[]")) {
+        oldIndex.set(folder, false)
+      }
+    }
 
     const data = await fetchData
     const entries = [...Object.entries(data)] as [FullSlug, ContentDetails][]

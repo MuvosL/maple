@@ -13,6 +13,7 @@ type OrderEntries = "sort" | "filter" | "map"
 
 export interface Options {
   title?: string
+  initialFolders?: string[]
   folderDefaultState: "collapsed" | "open"
   folderClickBehavior: "collapse" | "link"
   useSavedState: boolean
@@ -69,6 +70,7 @@ export default ((userOpts?: Partial<Options>) => {
         data-behavior={opts.folderClickBehavior}
         data-collapsed={opts.folderDefaultState}
         data-savestate={opts.useSavedState}
+        data-initial-folders={JSON.stringify(opts.initialFolders ?? [])}
         data-data-fns={JSON.stringify({
           order: opts.order,
           sortFn: opts.sortFn.toString(),
@@ -132,17 +134,18 @@ export default ((userOpts?: Partial<Options>) => {
             <div class="folder-container">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                width="12"
-                height="12"
-                viewBox="5 8 14 8"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2"
+                stroke-width="1.45"
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 class="folder-icon"
               >
-                <polyline points="6 9 12 15 18 9"></polyline>
+                <path d="M3 17V6q0-2 2-2h4l3 3h6q2 0 2 2v1M3 17l2-6q.3-1 1.5-1H21q1.5 0 1 1.5l-2 6q-.5 1.5-2 1.5H5q-2 0-2-2Z" />
+                <path class="folder-lid" d="M5 13h15" />
               </svg>
               <div>
                 <button class="folder-button">
