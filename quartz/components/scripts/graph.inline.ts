@@ -218,6 +218,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     return 2 + Math.sqrt(numLinks)
   }
 
+  let previewId: string | null = null
   let hoveredNodeId: string | null = null
   let hoveredNeighbours: Set<string> = new Set()
   const linkRenderData: LinkRenderData[] = []
@@ -264,7 +265,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
 
       // if we are hovering over a node, we want to highlight the immediate neighbours
       // with full alpha and the rest with default alpha
-      if (hoveredNodeId) {
+      if (hoveredNodeId || previewId) {
         alpha = l.active ? 1 : 0.2
       }
 
@@ -334,6 +335,10 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
         alpha = n.active ? 1 : 0.2
       }
 
+      if (n.gfx.scale && (previewId || n.gfx.scale.x !== 1)) {
+        const target = previewId === n.simulationData.id ? 1.3 : 1
+        tweenGroup.add(new Tweened(n.gfx.scale).to({ x: target, y: target }, 150))
+      }
       tweenGroup.add(new Tweened<Graphics>(n.gfx, tweenGroup).to({ alpha }, 200))
     }
 
@@ -469,6 +474,21 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
     linkRenderData.push(linkRenderDatum)
   }
 
+  // Reuse the current layout. Previewing a note never restarts the simulation.
+  const library = viewportCanvas ? null : graph.closest<HTMLElement>(".left")
+  function previewNote(event: Event) {
+    const id = (event as CustomEvent<string | null>).detail
+    const next = id && graphData.nodes.some((node) => node.id === id) ? id : null
+    if (dragging || next === previewId || (next && !graph.parentElement?.clientHeight)) return
+    previewId = next
+    const pointer = hoveredNodeId
+    updateHoverInfo(pointer ?? next)
+    hoveredNodeId = pointer
+    renderLinks()
+    renderNodes()
+    animateTransition()
+  }
+  library?.addEventListener("maple-note-hover", previewNote)
   let currentTransform = zoomIdentity
   const interactionTarget = viewportCanvas ? graph : app.canvas
   const handleViewportPointer = (event: PointerEvent) => {
@@ -668,6 +688,7 @@ async function renderGraph(graph: HTMLElement, fullSlug: FullSlug) {
   if (viewportCanvas) window.addEventListener("scroll", scheduleFrame, true)
   scheduleFrame()
   return () => {
+    library?.removeEventListener("maple-note-hover", previewNote)
     simulation.on("tick.draw", null)
     window.removeEventListener("scroll", scheduleFrame, true)
     cancelAnimationFrame(frame)

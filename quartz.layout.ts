@@ -23,6 +23,7 @@ const left = [
   Component.Search(),
   Component.Explorer({
     title: "笔记库",
+    folderClickBehavior: "collapse",
     useSavedState: false,
     order: ["filter", "sort", "map"],
     // These functions are serialized and executed in the browser.

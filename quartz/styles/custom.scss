@@ -260,6 +260,9 @@ body[data-slug="index"] #quartz-body [data-action="outline"],
   display: none;
 }
 
+.reading-scale {
+  display: none;
+}
 @media (min-width: 761px) {
   #quartz-body:has(> .right .toc) [data-action="outline"] {
     display: none;
@@ -297,10 +300,68 @@ body[data-slug="index"] #quartz-body [data-action="outline"],
       overflow: auto;
       scroll-padding-top: 12px;
       padding: 20px max(20px, calc((100% - 760px) / 2));
+      &:has(+ .reading-scale) {
+        scrollbar-width: none;
+        padding-right: max(40px, calc((100% - 760px) / 2));
+      }
       > footer {
         width: 100%;
         margin: 20px 0;
         font-size: 13px;
+      }
+    }
+    // Share the article's grid cell without moving with its scroll position.
+    > .reading-scale {
+      display: flex;
+      position: absolute;
+      grid-area: content;
+      inset: 28px 9px 28px auto;
+      width: 25px;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-end;
+      color: var(--maple-muted);
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      &:empty {
+        visibility: hidden;
+      }
+      &:active {
+        cursor: grabbing;
+      }
+      &:focus-visible {
+        outline: 1px solid var(--secondary);
+      }
+      i {
+        height: 2px;
+        width: 6px;
+        border-radius: 1px;
+        background: currentColor;
+        opacity: 0.32;
+        pointer-events: none;
+      }
+      i:has(+ i + i + .current),
+      .current + i + i + i {
+        width: 9px;
+      }
+      i:has(+ i + .current),
+      .current + i + i {
+        width: 13px;
+        opacity: 0.45;
+      }
+      i:has(+ .current),
+      .current + i {
+        width: 18px;
+        opacity: 0.6;
+      }
+      .current {
+        width: 24px;
+        opacity: 1;
+        color: var(--dark);
+      }
+      &:is(:hover, :focus-visible) .current {
+        color: var(--secondary);
       }
     }
     > .sidebar.right {
@@ -643,9 +704,35 @@ html.maple-latest .left {
     }
   }
 }
-:root[reader-mode="on"],
-:root.maple-compact:not(.maple-drawer) {
+:root[reader-mode="on"] {
   @include hidden-rail;
+}
+@media (min-width: 761px) {
+  :root.maple-compact:not(.maple-drawer) #quartz-root #quartz-body > .sidebar.left {
+    left: calc(-1 * var(--rail));
+    > :not(.search, .graph) {
+      visibility: hidden;
+    }
+    > .graph:not(:has(.global-graph-outer.active)) {
+      visibility: hidden;
+    }
+    .search {
+      position: fixed;
+      top: 3px;
+      right: 8px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #quartz-root #quartz-body > .sidebar.left {
+      transition: left 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      > :not(.search) {
+        transition: visibility 0s;
+      }
+    }
+    :root.maple-compact #quartz-root #quartz-body > .sidebar.left > :not(.search) {
+      transition-delay: 220ms;
+    }
+  }
 }
 @media (max-width: 940px) {
   :root:has(.maple-top) {
@@ -778,7 +865,7 @@ html.maple-latest .left {
     }
     .graph-container {
       width: 100%;
-      height: 100%;
+      height: var(--graph-height, 180px);
       overflow: hidden;
     }
     .global-graph-icon {
@@ -855,4 +942,25 @@ html.maple-latest .left {
 }
 #quartz-body :is(.callout, .toc-content a, .explorer li > a, .maple-home) {
   corner-shape: superellipse(1.4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .left .graph:not(:has(.graph-divider:active)) .graph-outer {
+    transition:
+      height 190ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 150ms,
+      visibility 0s;
+  }
+  .left .graph:has(.section-toggle[aria-expanded="false"]) .graph-outer {
+    opacity: 0;
+    transition-delay: 0s, 0s, 190ms;
+  }
+  .left .graph-container canvas {
+    animation: maple-graph-in 200ms ease-out;
+  }
+}
+@keyframes maple-graph-in {
+  from {
+    opacity: 0;
+  }
 }

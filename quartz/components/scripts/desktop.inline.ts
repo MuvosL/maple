@@ -11,6 +11,8 @@ document.addEventListener("nav", () => {
   const { signal } = abort
   const panel = find(".left > .graph")
   if (panel) setupGraphPanel(panel, signal)
+  const pane = find("#quartz-body > .center")
+  if (toc && pane) setupReadingScale(pane, signal)
   let trigger: HTMLElement | null = null
   let menu: HTMLElement | null = null
   const preferences = ["compact", "quiet", "large", "nopeek", "latest"]
@@ -122,6 +124,38 @@ document.addEventListener("nav", () => {
   function dismissDrawer() {
     root.classList.remove("maple-drawer")
   }
+  let shifts: Animation[] = []
+  function toggleLibrary() {
+    shifts.forEach((a) => a.cancel())
+    // Avoid compositing a document-sized layer for long articles.
+    const animateBody = pane && pane.scrollHeight < window.innerHeight * 3
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      toggle("compact")
+      return
+    }
+    if (!animateBody) {
+      toggle("compact")
+      if (toc) shifts = [toc.animate([{ opacity: 0.75 }, { opacity: 1 }], { duration: 160 })]
+      return
+    }
+    const items = Array.from(
+      page!.querySelectorAll<HTMLElement>(
+        ".center > article,.page-header > .popover-hint,.right > .toc",
+      ),
+    )
+    const before = items.map((item) => item.getBoundingClientRect().left)
+    toggle("compact")
+    const shiftsX = items.map(
+      (item, i) => ((before[i] - item.getBoundingClientRect().left) * 100) / zoom,
+    )
+    shifts = items.map((item, i) => {
+      const dx = shiftsX[i]
+      return item.animate([{ translate: dx + "px 0" }, { translate: "0 0" }], {
+        duration: 220,
+        easing: "cubic-bezier(.22,1,.36,1)",
+      })
+    })
+  }
   function click(e: MouseEvent) {
     const el = e.target as Element
     const button = el.closest<HTMLElement>("button[data-action]")
@@ -163,7 +197,7 @@ document.addEventListener("nav", () => {
         break
       case "side":
         if (mobile.matches) root.classList.toggle("maple-drawer")
-        else toggle("compact")
+        else toggleLibrary()
         break
       case "right":
         if (mobile.matches) {
@@ -228,6 +262,102 @@ document.addEventListener("nav", () => {
     dismissDrawer()
   })
 })
+
+function setupReadingScale(pane: HTMLElement, signal: AbortSignal) {
+  const scale = document.createElement("div")
+  scale.className = "reading-scale"
+  scale.setAttribute("role", "scrollbar")
+  scale.setAttribute("aria-label", "正文阅读进度")
+  scale.setAttribute("aria-controls", "reading-pane")
+  scale.tabIndex = 0
+  pane.id = "reading-pane"
+  pane.after(scale)
+
+  let frame = 0
+  let active: Element | null = null
+  function update() {
+    frame = 0
+    const range = pane.scrollHeight - pane.clientHeight
+    const count = range > 1 ? Math.round(scale.clientHeight / 9) : 0
+    if (count !== scale.childElementCount) {
+      scale.replaceChildren(...Array.from({ length: count }, () => document.createElement("i")))
+    }
+    if (!count) return
+    const progress = Math.max(0, Math.min(1, pane.scrollTop / range))
+    const tick = scale.children[Math.round(progress * (count - 1))]
+    if (tick !== active) {
+      active?.classList.remove("current")
+      tick.classList.add("current")
+      active = tick
+    }
+    scale.setAttribute("aria-valuenow", String(Math.round(progress * 100)))
+  }
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(update)
+  }
+  const observer = new ResizeObserver(schedule)
+  for (const el of [pane, scale, ...pane.children]) observer.observe(el)
+  pane.addEventListener("scroll", schedule, { signal, passive: true })
+  function seek(e: PointerEvent) {
+    const bounds = scale.getBoundingClientRect()
+    pane.scrollTop =
+      ((e.clientY - bounds.top) / bounds.height) * (pane.scrollHeight - pane.clientHeight)
+  }
+  scale.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.button !== 0) return
+      scale.setPointerCapture(e.pointerId)
+      seek(e)
+    },
+    { signal },
+  )
+  scale.addEventListener(
+    "pointermove",
+    (e) => {
+      if (scale.hasPointerCapture(e.pointerId)) seek(e)
+    },
+    { signal },
+  )
+  scale.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey) return
+      e.preventDefault()
+      pane.scrollTop +=
+        e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? pane.clientHeight : 1)
+    },
+    { signal, passive: false },
+  )
+  scale.addEventListener(
+    "keydown",
+    (e) => {
+      const offsets: Record<string, number> = {
+        ArrowUp: -40,
+        ArrowDown: 40,
+        PageUp: -pane.clientHeight,
+        PageDown: pane.clientHeight,
+        Home: -pane.scrollHeight,
+        End: pane.scrollHeight,
+      }
+      if (!(e.key in offsets)) return
+      e.preventDefault()
+      pane.scrollTop += offsets[e.key]
+    },
+    { signal },
+  )
+  signal.addEventListener(
+    "abort",
+    () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      scale.remove()
+      pane.removeAttribute("id")
+    },
+    { once: true },
+  )
+  update()
+}
 
 function setupGraphPanel(panel: HTMLElement, signal: AbortSignal) {
   const divider = panel.querySelector<HTMLElement>(".graph-divider")!

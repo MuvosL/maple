@@ -145,42 +145,50 @@ function createFolderNode(
   icon.setAttribute("aria-label", "展开或折叠" + node.displayName)
   icon.setAttribute("aria-expanded", String(folderOuter.classList.contains("open")))
   if (!opts.useSavedState && !folderIsPrefixOfCurrentSlug) {
-    // Listen on the whole branch so moving into a descendant keeps its parents open.
     let timer: number | undefined
+    const cancel = () => window.clearTimeout(timer)
     function schedule(open: boolean) {
-      window.clearTimeout(timer)
+      cancel()
       timer = window.setTimeout(
         () => {
+          const tree = li.closest<HTMLElement>(".explorer-ul")
+          if (!tree || tree.classList.contains("scrolling")) return
           if (
-            !open &&
-            li.contains(document.activeElement) &&
-            document.activeElement?.matches(":focus-visible")
+            open
+              ? !folderContainer.matches(":hover")
+              : li.matches(":hover, :focus-within:has(:focus-visible)")
           )
             return
+          if (folderOuter.classList.contains("open") === open) return
           folderOuter.classList.toggle("open", open)
+          icon.setAttribute("aria-expanded", String(open))
           if (open) {
-            const tree = li.closest(".explorer-ul")
-            if (tree) {
+            // Wait for the first rows to exist before revealing them.
+            timer = window.setTimeout(() => {
+              if (!li.matches(":hover") || tree.classList.contains("scrolling")) return
               const bounds = tree.getBoundingClientRect()
               const row = folderContainer.getBoundingClientRect()
               const reveal = Math.min(folderOuter.getBoundingClientRect().height, row.height * 2)
               const delta = Math.min(row.top - bounds.top, row.bottom + reveal - bounds.bottom)
               if (delta > 0) tree.scrollTop += (delta * tree.clientHeight) / bounds.height
-            }
+            }, 220)
           }
-          icon.setAttribute("aria-expanded", String(open))
         },
-        open ? 80 : 240,
+        open ? 120 : 300,
       )
     }
     li.addEventListener("pointerenter", (e) => {
-      if (e.pointerType === "mouse") schedule(true)
+      if (e.pointerType === "mouse") cancel()
+    })
+    folderContainer.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse" && !folderOuter.classList.contains("open")) schedule(true)
     })
     li.addEventListener("pointerleave", (e) => {
       if (e.pointerType === "mouse") schedule(false)
     })
-    folderContainer.addEventListener("click", () => window.clearTimeout(timer), true)
-    window.addCleanup(() => window.clearTimeout(timer))
+    folderContainer.addEventListener("click", cancel, true)
+    li.addEventListener("resume-hover", () => schedule(li.matches(":hover")))
+    window.addCleanup(cancel)
   }
   icon.addEventListener("keydown", (event) => {
     const e = event as KeyboardEvent
@@ -198,6 +206,103 @@ function createFolderNode(
   }
 
   return li
+}
+
+// Keep only geometry across SPA swaps, never references to the old tree.
+let selectedRow: { top: number; left: number; width: number; folder?: string } | undefined
+function rowGeometry(row: HTMLElement) {
+  const rect = row.getBoundingClientRect()
+  return {
+    top: rect.top,
+    left: rect.left,
+    width: rect.width,
+    folder:
+      row.closest(".folder-outer")?.previousElementSibling?.getAttribute("data-folderpath") ??
+      undefined,
+  }
+}
+
+function animateTree(tree: HTMLElement) {
+  const controller = new AbortController()
+  const { signal } = controller
+  const motion = matchMedia("(prefers-reduced-motion: no-preference)")
+  function slide(row: HTMLElement, from: typeof selectedRow, selected: boolean) {
+    const item = row.parentElement!
+    if (!motion.matches || !from) return
+    const to = rowGeometry(row)
+    if (!to.width || !from.width) return
+    const nearby = (!selected || from.folder === to.folder) && Math.abs(from.top - to.top) < 180
+    const scale = row.offsetWidth / to.width
+    const start = nearby
+      ? {
+          transform: `translate(${(from.left - to.left) * scale}px,${(from.top - to.top) * scale}px) scaleX(${from.width / to.width})`,
+        }
+      : { opacity: 0 }
+    item.animate([start, { transform: "none", opacity: 1 }], {
+      duration: selected ? 190 : 110,
+      easing: "cubic-bezier(.22,1,.36,1)",
+      pseudoElement: "::before",
+    })
+  }
+  const current = tree.querySelector<HTMLElement>(".active")
+  if (current) slide(current, selectedRow, true)
+  selectedRow = undefined
+  let mouse = false
+  let previous: HTMLElement | null = null
+  let hoverTimer = 0,
+    scrollTimer = 0,
+    fadeTimer = 0
+  let preview: string | undefined
+  function highlight(id?: string) {
+    if (preview === id) return
+    preview = id
+    tree.dispatchEvent(new CustomEvent("maple-note-hover", { bubbles: true, detail: id ?? null }))
+  }
+  function hover(row: HTMLElement | null) {
+    if (previous === row) return
+    window.clearTimeout(hoverTimer)
+    if (row && !row.classList.contains("active") && previous)
+      slide(row, rowGeometry(previous), false)
+    previous = row
+    if (row?.dataset.for && motion.matches)
+      hoverTimer = window.setTimeout(() => highlight(row.dataset.for), 120)
+    else highlight()
+  }
+  tree.addEventListener(
+    "pointerover",
+    (e) => {
+      mouse = e.pointerType === "mouse"
+      if (mouse && !tree.classList.contains("scrolling"))
+        hover((e.target as Element).closest<HTMLElement>(".folder-container,li > a"))
+    },
+    { signal },
+  )
+  tree.addEventListener("pointerleave", () => hover(null), { signal })
+  tree.addEventListener(
+    "scroll",
+    () => {
+      tree.classList.add("scrolling", "show-thumb")
+      hover(null)
+      window.clearTimeout(scrollTimer)
+      window.clearTimeout(fadeTimer)
+      scrollTimer = window.setTimeout(() => {
+        tree.classList.remove("scrolling")
+        if (!mouse) return
+        tree
+          .querySelectorAll(
+            ".folder-container:hover, li:not(:hover) > .folder-container:has(+ .open)",
+          )
+          .forEach((row) => row.parentElement?.dispatchEvent(new Event("resume-hover")))
+        hover(tree.querySelector("li > a:hover"))
+      }, 150)
+      fadeTimer = window.setTimeout(() => tree.classList.remove("show-thumb"), 600)
+    },
+    { signal, passive: true },
+  )
+  window.addCleanup(() => {
+    controller.abort()
+    for (const timer of [hoverTimer, scrollTimer, fadeTimer]) window.clearTimeout(timer)
+  })
 }
 
 async function setupExplorer(currentSlug: FullSlug) {
@@ -283,6 +388,8 @@ async function setupExplorer(currentSlug: FullSlug) {
       }
     }
 
+    if (explorerUl instanceof HTMLElement) animateTree(explorerUl)
+
     // Set up event handlers
     const explorerButtons = explorer.getElementsByClassName(
       "explorer-toggle",
@@ -317,6 +424,8 @@ document.addEventListener("prenav", async () => {
   // save explorer scrollTop position
   const explorer = document.querySelector(".explorer-ul")
   if (!explorer) return
+  const active = explorer.querySelector<HTMLElement>(".active")
+  selectedRow = active ? rowGeometry(active) : undefined
   sessionStorage.setItem("explorerScrollTop", explorer.scrollTop.toString())
 })
 
