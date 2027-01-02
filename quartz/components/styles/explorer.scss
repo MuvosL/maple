@@ -72,8 +72,9 @@
       background: var(--maple-hover);
     }
     &.active {
-      background: var(--maple-active);
-      color: var(--tertiary);
+      background: #002fa7;
+      color: white;
+      font-weight: 550;
     }
   }
   li > a,

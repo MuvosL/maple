@@ -5,21 +5,22 @@
     "Segoe UI", -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI", "Microsoft YaHei",
     sans-serif;
   --headerFont: var(--bodyFont);
-  --maple-bg: #eeebf2;
-  --maple-shell: #f7f5f8;
-  --maple-outline: #f6f3f8;
-  --highlight: #8466a21a;
-  --maple-nav: #484351;
-  --maple-muted: #70687c;
-  --maple-active: #e1d8eb;
-  --maple-hover: #e8e3ed;
-  --light: #fffefd;
-  --lightgray: #e1dce6;
-  --darkgray: #484351;
-  --dark: #312a3b;
-  --gray: #70687c;
-  --secondary: #70518b;
-  --tertiary: #65417e;
+  --maple-bg: #e3e3e5;
+  --maple-shell: #ffffff;
+  --maple-rim: rgb(255 255 255 / 56%);
+  --maple-shadow: 0 3px 4px #7078991c, 0 9px 16px #70789926;
+  --highlight: #002fa710;
+  --maple-nav: #30354a;
+  --maple-muted: #59617d;
+  --maple-active: #e8ecf8;
+  --maple-hover: #d9dce7;
+  --light: #ffffff;
+  --lightgray: #d9dce6;
+  --darkgray: #30354a;
+  --dark: #181e34;
+  --gray: #59617d;
+  --secondary: #002fa7;
+  --tertiary: #002fa7;
   --maple-scale: 1.1;
   --rail: clamp(216px, 15.96vw, 324px);
   --inset: var(--rail);
@@ -32,21 +33,25 @@
   width: auto;
   scroll-padding-top: calc(var(--start) + 12px);
   &[saved-theme="dark"] {
-    --maple-bg: #1b1921;
-    --maple-shell: #211f28;
-    --maple-outline: #25222e;
-    --highlight: #c3a6de20;
-    --maple-nav: #d9d3e2;
-    --maple-muted: #b1a8be;
-    --maple-active: #493c59;
-    --maple-hover: #34303f;
-    --light: #292631;
-    --lightgray: #443e50;
-    --darkgray: #ddd7e4;
-    --dark: #f2edf6;
-    --gray: #b1a8be;
-    --secondary: #ccb4e7;
-    --tertiary: #e0c3fa;
+    --maple-bg: #181b25;
+    --maple-shell: #222634;
+    --maple-rim: rgb(255 255 255 / 9%);
+    --maple-shadow: 0 3px 4px #0002, 0 9px 16px #0003;
+    --highlight: #91adff20;
+    --maple-nav: #d9deef;
+    --maple-muted: #abb3cf;
+    --maple-active: #303f6a;
+    --maple-hover: #343a50;
+    --light: #252936;
+    --lightgray: #41475d;
+    --darkgray: #d9deec;
+    --dark: #f1f4ff;
+    --gray: #abb3cf;
+    --secondary: #a1baff;
+    --tertiary: #b0c5ff;
+  }
+  &:has(#quartz-body > .right .toc) {
+    --maple-shell: var(--maple-bg);
   }
   &.maple-compact,
   &[reader-mode="on"] {
@@ -263,20 +268,29 @@ body[data-slug="index"] #quartz-body [data-action="outline"],
   #quartz-root:has(.maple-top) #quartz-body:has(> .right .toc) {
     box-sizing: border-box;
     height: calc(100dvh / var(--maple-scale));
-    padding: calc(var(--start) + 6px) 12px 12px;
+    padding: calc(var(--start) + 10px) 18px 18px;
     grid-template-areas: "content aside";
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr) clamp(200px, 21%, 320px);
-    gap: 12px;
+    gap: 18px;
     > .center,
     > .sidebar.right {
       box-sizing: border-box;
       min-height: 0;
       height: 100%;
       max-height: none;
-      border: 1px solid var(--lightgray);
-      border-radius: 14px;
-      background: var(--light);
+      // Keep the rim inside the surface and the two soft shadows outside.
+      border: 1px solid var(--maple-rim);
+      border-radius: 21px;
+      @supports (corner-shape: superellipse(1.4)) {
+        border-radius: 32px;
+        corner-shape: superellipse(1.4);
+      }
+      background: color-mix(in srgb, var(--light) 92%, var(--maple-bg));
+      background-clip: padding-box;
+      box-shadow:
+        inset 0 1px 0 var(--maple-rim),
+        var(--maple-shadow);
       scrollbar-width: thin;
     }
     > .center {
@@ -290,7 +304,6 @@ body[data-slug="index"] #quartz-body [data-action="outline"],
       }
     }
     > .sidebar.right {
-      background: var(--maple-outline);
       position: static;
       overflow: hidden;
       padding: 8px;
@@ -415,6 +428,14 @@ body[data-slug="index"] #quartz-body [data-action="outline"],
     font-weight: 650;
     font-size: 18px;
     letter-spacing: -0.65px;
+    &::before {
+      content: "";
+      width: 12px;
+      height: 15px;
+      background: linear-gradient(90deg, var(--secondary) 50%, transparent 50% 65%, #707899 65%);
+      transform: skew(-18deg);
+      margin-inline: 3px;
+    }
     gap: 6px;
   }
   button:first-child svg {
@@ -432,8 +453,8 @@ body[data-slug="index"] #quartz-body [data-action="outline"],
   gap: 9px;
   border-radius: 14px;
   &[aria-current] {
-    background: var(--maple-active);
-    color: var(--tertiary);
+    background: #002fa7;
+    color: white;
   }
 }
 .maple-user {
@@ -805,30 +826,33 @@ html.maple-latest .left {
 #quartz-body {
   .graph-container,
   .global-graph-container {
-    --gray: #8a729f;
-    --lightgray: #c5b9d1;
-    --secondary: #b68165;
+    --gray: #707899;
+    --lightgray: #aab0c6;
+    --secondary: #002fa7;
     :root[saved-theme="dark"] & {
-      --gray: #b5a0ca;
-      --lightgray: #645574;
-      --secondary: #e3b28f;
+      --gray: #a4accb;
+      --lightgray: #525e81;
+      --secondary: #89aaff;
     }
   }
 }
 
-// A quiet edge motif, outside the reading surface.
-#quartz-root:has(.maple-top) #quartz-body > .sidebar.left {
-  background-image: url("./static/maple-tide.svg");
-  background-position: center bottom;
-  background-size: 100% auto;
-  background-repeat: no-repeat;
+#quartz-body .left .graph-container {
+  background: radial-gradient(#70789933 0.75px, transparent 1px) center / 14px 14px;
 }
-@media (min-width: 761px) {
-  #quartz-root:has(.maple-top) #quartz-body:has(> .right .toc) > .sidebar.right {
-    background-image:
-      linear-gradient(var(--maple-outline), transparent 95%), url("./static/maple-tide.svg");
-    background-size: 100% auto;
-    background-position: right bottom;
-    background-repeat: no-repeat;
-  }
+#quartz-body .center .article-title::after {
+  content: "";
+  display: inline-block;
+  width: 0.24em;
+  height: 0.24em;
+  margin-left: 0.2em;
+  background: var(--secondary);
+}
+#quartz-body .center .callout[data-callout="info"] {
+  background: color-mix(in srgb, #707899 8%, var(--light));
+  border: none;
+  border-radius: 15px;
+}
+#quartz-body :is(.callout, .toc-content a, .explorer li > a, .maple-home) {
+  corner-shape: superellipse(1.4);
 }

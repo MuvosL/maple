@@ -178,7 +178,7 @@ body[data-slug="index"] #quartz-body .center {
     position: relative;
     pointer-events: none;
     svg {
-      color: #ac98bb;
+      color: var(--gray);
       position: absolute;
       bottom: 0;
       width: 100%;
